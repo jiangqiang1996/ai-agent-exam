@@ -9,6 +9,10 @@ const skillsDir = join(root, "skills");
 const errors = [];
 const warnings = [];
 
+const REQUIRED_SECTIONS = ["角色", "核心原则", "何时使用", "何时不使用", "执行流程", "输出格式", "安全边界", "完成标准"];
+const ALLOWED_GROUPS = new Set(["学习辅导", "导出"]);
+const RETIRED_SKILLS = ["exam-tutor", "exam-explain", "exam-question-bank", "exam-review", "exam-profile"];
+
 function walk(dir, predicate, results = []) {
   if (!existsSync(dir)) return results;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -53,7 +57,7 @@ function checkSkill(skillName) {
     return;
   }
 
-  const text = readFileSync(skillFile, "utf8");
+  const text = readFileSync(skillFile, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   const fm = parseFrontmatter(text);
   if (!fm) {
     errors.push(`${skillName}: frontmatter 缺失或不完整`);
@@ -68,8 +72,39 @@ function checkSkill(skillName) {
   }
   if (!fm.description || String(fm.description).trim().length < 10) {
     errors.push(`${skillName}: description 缺失或过短`);
-  } else if (String(fm.description).length > 1024) {
-    errors.push(`${skillName}: description 超过 1024 字符`);
+  } else if (String(fm.description).length > 800) {
+    errors.push(`${skillName}: description 超过 800 字符，应压缩为一句功能描述 + 触发词`);
+  }
+  if (!fm.compatibility || String(fm.compatibility).trim().length < 10) {
+    errors.push(`${skillName}: compatibility 缺失或过短`);
+  }
+  if (!fm.metadata || typeof fm.metadata !== "object") {
+    errors.push(`${skillName}: metadata 缺失`);
+  } else {
+    for (const key of ["author", "version", "exam-group"]) {
+      if (!fm.metadata[key]) errors.push(`${skillName}: metadata.${key} 缺失`);
+    }
+    if (fm.metadata.version && !/^\d+\.\d+\.\d+$/.test(String(fm.metadata.version))) {
+      errors.push(`${skillName}: metadata.version 必须是 x.y.z`);
+    }
+    if (fm.metadata["exam-group"] && !ALLOWED_GROUPS.has(String(fm.metadata["exam-group"]))) {
+      errors.push(`${skillName}: metadata.exam-group 只能是 ${[...ALLOWED_GROUPS].join(" 或 ")}`);
+    }
+  }
+
+  for (const section of REQUIRED_SECTIONS) {
+    const pattern = new RegExp(`^## ${section}\\s*$`, "m");
+    if (!pattern.test(text)) {
+      errors.push(`${skillName}: 缺少必备章节 "## ${section}"`);
+    }
+  }
+  if (/\b(?:TODO|FIXME|TBD)\b/.test(text)) {
+    errors.push(`${skillName}: SKILL.md 含 TODO/FIXME/TBD 占位`);
+  }
+  for (const retired of RETIRED_SKILLS) {
+    if (text.includes(retired)) {
+      errors.push(`${skillName}: 出现已合并/删除的旧技能名 ${retired}`);
+    }
   }
 
   const frontmatterEnd = text.indexOf("\n---", 4);
@@ -118,7 +153,7 @@ function checkSkill(skillName) {
 
   const bodyLines = text.split("\n").length;
   if (bodyLines > 500) {
-    warnings.push(`${skillName}: SKILL.md 有 ${bodyLines} 行，建议拆分到 references/`);
+    errors.push(`${skillName}: SKILL.md 有 ${bodyLines} 行，超过 500 行上限，应拆分到 references/`);
   }
 }
 
@@ -139,12 +174,81 @@ function checkCrossSkillReferences(skillName, skillDir, allSkillNames) {
   }
 }
 
+function checkRetiredReferences(skillName, skillDir) {
+  const files = walk(skillDir, (file) => {
+    if (file.includes(`${join("scripts", "vendor", "")}`)) return false;
+    return /\.(md|mjs|js)$/.test(file);
+  });
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const retired of RETIRED_SKILLS) {
+      if (text.includes(retired)) {
+        errors.push(`${skillName}: ${relative(root, file)} 仍引用已合并/删除的旧技能名 ${retired}`);
+      }
+    }
+  }
+}
+
+function checkPluginManifest(skillNames) {
+  const manifestPath = join(root, ".claude-plugin", "plugin.json");
+  if (!existsSync(manifestPath)) return;
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch (error) {
+    errors.push(`.claude-plugin/plugin.json: JSON 解析失败：${error.message}`);
+    return;
+  }
+  const listed = new Set(
+    (Array.isArray(manifest.skills) ? manifest.skills : [])
+      .map((item) => String(item).replace(/^\.\/skills\//, "").replace(/\/$/, "")),
+  );
+  for (const name of skillNames) {
+    if (!listed.has(name)) errors.push(`.claude-plugin/plugin.json: 未列出技能 ${name}`);
+  }
+  for (const name of listed) {
+    if (!skillNames.includes(name)) errors.push(`.claude-plugin/plugin.json: 列出了不存在的技能 ${name}`);
+  }
+  const raw = JSON.stringify(manifest);
+  for (const retired of RETIRED_SKILLS) {
+    if (raw.includes(retired)) errors.push(`.claude-plugin/plugin.json: 仍引用旧技能名 ${retired}`);
+  }
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    if (manifest.version && pkg.version && manifest.version !== pkg.version) {
+      errors.push(`.claude-plugin/plugin.json: version ${manifest.version} 与 package.json ${pkg.version} 不一致`);
+    }
+  } catch {
+    // package.json 缺失或损坏时由 npm 自身报错
+  }
+}
+
+
+function checkDocs(skillNames) {
+  const readmePath = join(root, "README.md");
+  if (!existsSync(readmePath)) {
+    warnings.push("README.md 不存在，跳过文档同步检查");
+    return;
+  }
+  const readme = readFileSync(readmePath, "utf8");
+  for (const name of skillNames) {
+    if (!readme.includes(name)) {
+      errors.push(`README.md 未列出技能 ${name}`);
+    }
+  }
+  for (const retired of RETIRED_SKILLS) {
+    if (readme.includes(retired)) {
+      errors.push(`README.md 仍引用已合并/删除的旧技能名 ${retired}`);
+    }
+  }
+}
+
+
 function checkSkillIsolation(skillName, skillDir) {
   const files = walk(skillDir, (file) => {
     if (file.includes(`${join("scripts", "vendor", "")}`)) return false;
     return /\.(md|mjs|js)$/.test(file);
   });
-
   const outsidePatterns = [
     { pattern: /\btools\//, label: "tools/ 目录" },
     { pattern: /\bnode_modules\b/, label: "node_modules" },
@@ -229,7 +333,10 @@ function main() {
     checkSkill(name);
     checkSkillIsolation(name, join(skillsDir, name));
     checkCrossSkillReferences(name, join(skillsDir, name), skillNames);
+    checkRetiredReferences(name, join(skillsDir, name));
   }
+  checkDocs(skillNames);
+  checkPluginManifest(skillNames);
   checkScripts();
   checkRuntime();
 

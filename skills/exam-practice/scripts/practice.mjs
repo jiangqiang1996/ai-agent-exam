@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 
-const SCHEMA_VERSION = 1;
-const REVIEW_INTERVALS = [1, 3, 7, 14, 30];
+const SCHEMA_VERSION = 2;
+const REVIEW_INTERVALS = [1, 3, 7, 14, 30, 60];
+const ERROR_STATUSES = new Set(["active", "mastered", "archived"]);
+const ERROR_MINUTES = 3;
 const DEFAULT_PLAN_DAYS = 30;
 const DEFAULT_DAILY_MINUTES = 60;
 const DEFAULT_REVIEW_RATIO = 0.25;
@@ -126,7 +128,7 @@ const BINARY_EXTENSIONS = new Set([
   ".xlsx", ".xls", ".pptx", ".ppt", ".zip", ".rar", ".7z",
 ]);
 
-const MULTI_KEYS = new Set(["file", "weak"]);
+const MULTI_KEYS = new Set(["file", "weak", "modules"]);
 
 function out(payload, code = 0) {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
@@ -169,7 +171,7 @@ function rootOf(options) {
 }
 
 function dataDir(root) {
-  return join(root, "data", "question-bank");
+  return join(root, "data", "practice");
 }
 
 function bankPath(root) {
@@ -182,6 +184,14 @@ function progressPath(root) {
 
 function planPath(root) {
   return join(dataDir(root), "plan.json");
+}
+
+function errorsPath(root) {
+  return join(dataDir(root), "errors.json");
+}
+
+function paperPath(root) {
+  return join(dataDir(root), "paper.json");
 }
 
 function ensureDir(path) {
@@ -236,6 +246,26 @@ function readPlan(root) {
   return readJson(planPath(root), null, "刷题计划文件");
 }
 
+function readErrors(root) {
+  const raw = readJson(errorsPath(root), null, "错题本文件");
+  if (!raw) return { version: SCHEMA_VERSION, updatedAt: null, records: [] };
+  if (!Array.isArray(raw.records)) throw new Error("错题本文件格式错误：records 必须是数组");
+  const invalid = raw.records.find((item) => (
+    !item
+    || typeof item !== "object"
+    || typeof item.id !== "string"
+    || typeof item.topic !== "string"
+    || typeof item.question !== "string"
+    || !ERROR_STATUSES.has(item.status)
+  ));
+  if (invalid) throw new Error("错题本中存在损坏记录，请先修复 data/practice/errors.json");
+  return raw;
+}
+
+function readPaper(root) {
+  return readJson(paperPath(root), null, "模考卷文件");
+}
+
 function saveBank(root, bank) {
   bank.updatedAt = new Date().toISOString();
   atomicWrite(bankPath(root), JSON.stringify(bank, null, 2));
@@ -248,6 +278,15 @@ function saveProgress(root, progress) {
 
 function savePlan(root, plan) {
   atomicWrite(planPath(root), JSON.stringify(plan, null, 2));
+}
+
+function saveErrors(root, errors) {
+  errors.updatedAt = new Date().toISOString();
+  atomicWrite(errorsPath(root), JSON.stringify(errors, null, 2));
+}
+
+function savePaper(root, paper) {
+  atomicWrite(paperPath(root), JSON.stringify(paper, null, 2));
 }
 
 function textOption(options, key, maxLength) {
@@ -1338,10 +1377,59 @@ function countDue(progress, bank, date) {
   )).length;
 }
 
+function countDueErrors(errors, date) {
+  return errors.records.filter((record) => (
+    record.status === "active"
+    && record.nextReviewAt
+    && record.nextReviewAt <= date
+  )).length;
+}
+
+function buildErrorStats(errors, date) {
+  const records = errors.records;
+  const topics = new Map();
+  const reasons = new Map();
+  let active = 0;
+  let mastered = 0;
+  let archived = 0;
+  let due = 0;
+
+  for (const record of records) {
+    if (record.status === "active") active += 1;
+    if (record.status === "mastered") mastered += 1;
+    if (record.status === "archived") archived += 1;
+    const isDue = record.status === "active" && record.nextReviewAt && record.nextReviewAt <= date;
+    if (isDue) due += 1;
+
+    const topic = topics.get(record.topic) || { topic: record.topic, total: 0, active: 0, mastered: 0, due: 0 };
+    topic.total += 1;
+    if (record.status === "active") topic.active += 1;
+    if (record.status === "mastered") topic.mastered += 1;
+    if (isDue) topic.due += 1;
+    topics.set(record.topic, topic);
+
+    reasons.set(record.reason || "其他", (reasons.get(record.reason || "其他") || 0) + 1);
+  }
+
+  return {
+    total: records.length,
+    active,
+    mastered,
+    archived,
+    due,
+    byTopic: [...topics.values()].sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic)),
+    byReason: [...reasons.entries()]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)),
+  };
+}
+
 function handleStats(options, root) {
   const bank = readBank(root);
   const progress = readProgress(root);
   const plan = readPlan(root);
+  const errors = readErrors(root);
+  const paper = readPaper(root);
   const date = todayOf(options);
   const byModule = new Map();
   const byType = new Map();
@@ -1386,7 +1474,8 @@ function handleStats(options, root) {
   const reviewing = records.filter((record) => record?.attempts && record?.status !== "mastered").length;
   const attempts = records.reduce((sum, record) => sum + (record?.attempts || 0), 0);
   const correct = records.reduce((sum, record) => sum + (record?.correct || 0), 0);
-  const due = countDue(progress, bank, date);
+  const bankDue = countDue(progress, bank, date);
+  const errorStats = buildErrorStats(errors, date);
   const stats = {
     date,
     total: bank.questions.length,
@@ -1396,10 +1485,12 @@ function handleStats(options, root) {
     attempted,
     reviewing,
     mastered,
-    due,
+    due: bankDue + errorStats.due,
+    bankDue,
     accuracy: attempts ? Math.round((correct / attempts) * 1000) / 10 : null,
     byModule: [...byModule.values()].sort((left, right) => right.total - left.total || left.module.localeCompare(right.module)),
     byType: [...byType.entries()].map(([type, count]) => ({ type, count })),
+    errors: errorStats,
     plan: plan ? {
       startDate: plan.startDate,
       endDate: plan.endDate,
@@ -1407,12 +1498,18 @@ function handleStats(options, root) {
       totalQuestions: plan.totalQuestions,
       unscheduled: plan.unscheduled,
     } : null,
+    paper: paper ? {
+      name: paper.name,
+      date: paper.date,
+      totalQuestions: paper.totalQuestions,
+      estimatedMinutes: paper.estimatedMinutes,
+    } : null,
   };
   out({
     ok: true,
     action: "stats",
     status: "stats",
-    message: `题库 ${stats.total} 道（自编 ${stats.selfGenerated} 道），已练 ${stats.attempted} 道，掌握 ${stats.mastered} 道，今天到期 ${stats.due} 道`,
+    message: `题库 ${stats.total} 道（自编 ${stats.selfGenerated} 道），已练 ${stats.attempted} 道，掌握 ${stats.mastered} 道；错题 ${errorStats.total} 条，待复习 ${errorStats.due} 条；今天到期 ${stats.due} 项`,
     stats,
   });
 }
@@ -1586,9 +1683,9 @@ function handleToday(options, root) {
   const bank = readBank(root);
   const progress = readProgress(root);
   const plan = readPlan(root);
+  const errors = readErrors(root);
   const date = todayOf(options);
-  if (!plan) throw new Error("还没有刷题计划，请先运行 plan 生成计划");
-  const budget = numberOption(options, "minutes", plan.dailyMinutes || DEFAULT_DAILY_MINUTES, 1, 720, "今日分钟数");
+  const budget = numberOption(options, "minutes", plan?.dailyMinutes || DEFAULT_DAILY_MINUTES, 1, 720, "今日分钟数");
   const byId = new Map(bank.questions.map((question) => [question.id, question]));
   const attempted = new Set(
     Object.entries(progress.records)
@@ -1596,7 +1693,7 @@ function handleToday(options, root) {
       .map(([id]) => id),
   );
 
-  const reviews = Object.entries(progress.records)
+  const bankReviews = Object.entries(progress.records)
     .filter(([id, record]) => (
       byId.has(id)
       && record
@@ -1608,12 +1705,26 @@ function handleToday(options, root) {
     .map(([id, record]) => ({
       question: byId.get(id),
       kind: "review",
+      sourceType: "bank",
       reason: `到期复习（原定 ${record.nextReviewAt}）`,
       minutes: minutesForQuestion(byId.get(id)),
     }));
 
+  const errorReviews = errors.records
+    .filter((record) => record.status === "active" && record.nextReviewAt && record.nextReviewAt <= date)
+    .sort((left, right) => left.nextReviewAt.localeCompare(right.nextReviewAt))
+    .map((record) => ({
+      error: record,
+      kind: "error",
+      sourceType: "error",
+      reviewReason: `错题复习（原定 ${record.nextReviewAt}）`,
+      minutes: ERROR_MINUTES,
+    }));
+
+  const reviews = [...errorReviews, ...bankReviews];
+
   const newItems = [];
-  for (const day of plan.days || []) {
+  for (const day of plan?.days || []) {
     if (day.date > date) break;
     for (const id of day.questionIds) {
       if (attempted.has(id) || !byId.has(id)) continue;
@@ -1621,6 +1732,7 @@ function handleToday(options, root) {
       newItems.push({
         question: byId.get(id),
         kind: "new",
+        sourceType: "bank",
         reason: day.date === date ? "今日新题" : `补做（原定 ${day.date}）`,
         minutes: minutesForQuestion(byId.get(id)),
       });
@@ -1646,13 +1758,27 @@ function handleToday(options, root) {
   const selected = [...selectedReviews, ...selectedNew];
   const byModule = {};
   for (const item of selected) {
-    byModule[item.question.module] = (byModule[item.question.module] || 0) + 1;
+    const key = item.sourceType === "error" ? "错题" : item.question.module;
+    byModule[key] = (byModule[key] || 0) + 1;
   }
+  const summary = {
+    dueReviews: bankReviews.length,
+    dueErrors: errorReviews.length,
+    newQuestions: newItems.length,
+    selectedReviews: selectedReviews.length,
+    selectedNew: selectedNew.length,
+    deferredReviews: reviews.length - selectedReviews.length,
+    deferredNew: newItems.length - selectedNew.length,
+    byModule,
+  };
+
   if (selected.length === 0) {
     let message = `今天（${date}）没有到期复习和新题。`;
-    if (plan.startDate && plan.startDate > date) {
+    if (!plan && errors.records.length === 0) {
+      message = "还没有刷题计划，也没有到期错题；可以先导入题库并生成计划，或添加错题。";
+    } else if (plan?.startDate && plan.startDate > date) {
       message = `计划从 ${plan.startDate} 开始，今天（${date}）没有安排。`;
-    } else if (plan.endDate && plan.endDate < date) {
+    } else if (plan?.endDate && plan.endDate < date) {
       message = `计划已于 ${plan.endDate} 结束，今天（${date}）没有到期复习和新题。`;
     }
     out({
@@ -1663,7 +1789,7 @@ function handleToday(options, root) {
       date,
       budgetMinutes: budget,
       items: [],
-      summary: { dueReviews: reviews.length, newQuestions: newItems.length, selected: 0, deferred: 0 },
+      summary,
     });
     return;
   }
@@ -1672,24 +1798,28 @@ function handleToday(options, root) {
     ok: true,
     action: "today",
     status: "ready",
-    message: `今天（${date}）：复习 ${selectedReviews.length} 道，新题 ${selectedNew.length} 道，预计 ${roundMinutes(used)} 分钟。`,
+    message: `今天（${date}）：复习 ${bankReviews.length + errorReviews.length} 项（题库 ${bankReviews.length}、错题 ${errorReviews.length}），新题 ${selectedNew.length} 道，预计 ${roundMinutes(used)} 分钟。`,
     date,
     budgetMinutes: budget,
-    items: selected.map((item) => ({
-      ...item.question,
-      kind: item.kind,
-      reason: item.reason,
-      minutes: item.minutes,
-    })),
-    summary: {
-      dueReviews: reviews.length,
-      newQuestions: newItems.length,
-      selectedReviews: selectedReviews.length,
-      selectedNew: selectedNew.length,
-      deferredReviews: reviews.length - selectedReviews.length,
-      deferredNew: newItems.length - selectedNew.length,
-      byModule,
-    },
+    items: selected.map((item) => {
+      if (item.sourceType === "error") {
+        return {
+          ...item.error,
+          kind: item.kind,
+          sourceType: item.sourceType,
+          reviewReason: item.reviewReason,
+          minutes: item.minutes,
+        };
+      }
+      return {
+        ...item.question,
+        kind: item.kind,
+        sourceType: item.sourceType,
+        reason: item.reason,
+        minutes: item.minutes,
+      };
+    }),
+    summary,
   });
 }
 
@@ -1804,6 +1934,312 @@ function handleRecord(options, root) {
   });
 }
 
+function findError(errors, id) {
+  const record = errors.records.find((item) => item.id === id);
+  if (!record) throw new Error(`找不到错题记录：${id}`);
+  return record;
+}
+
+function summarizeError(record) {
+  const next = record.status === "mastered" ? "已掌握" : `下次复习 ${record.nextReviewAt}`;
+  return `[${record.topic}] ${record.question.slice(0, 40)}（${record.reason || "其他"}，${next}）`;
+}
+
+function handleErrorAdd(options, root) {
+  const date = todayOf(options);
+  const topic = requireText(options, "topic", "科目或模块", 40);
+  const question = requireText(options, "question", "题干摘要或错题描述", 500);
+  const errors = readErrors(root);
+  const record = {
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    topic,
+    source: textOption(options, "source", 200),
+    question,
+    correctAnswer: textOption(options, "correct", 200),
+    myAnswer: textOption(options, "mine", 200),
+    reason: textOption(options, "reason", 40) || "其他",
+    note: textOption(options, "note", 1000),
+    status: "active",
+    reviewCount: 0,
+    lastReviewedAt: null,
+    nextReviewAt: addDays(date, REVIEW_INTERVALS[0]),
+    history: [],
+  };
+  errors.records.push(record);
+  saveErrors(root, errors);
+  out({
+    ok: true,
+    action: "error-add",
+    status: "created",
+    message: `已记录错题：${summarizeError(record)}`,
+    record,
+  });
+}
+
+function handleErrorList(options, root, action = "error-list") {
+  const date = todayOf(options);
+  const errors = readErrors(root);
+  const topic = textOption(options, "topic", 40);
+  const status = textOption(options, "status", 20);
+  if (status && !ERROR_STATUSES.has(status)) {
+    throw new Error(`无效状态 "${status}"，可选：active、mastered、archived`);
+  }
+  const filtered = errors.records
+    .filter((record) => {
+      if (topic && record.topic !== topic) return false;
+      if (status && record.status !== status) return false;
+      if (options.due === true && !(record.status === "active" && record.nextReviewAt && record.nextReviewAt <= date)) return false;
+      return true;
+    })
+    .sort((left, right) => {
+      const a = left.nextReviewAt || "9999-12-31";
+      const b = right.nextReviewAt || "9999-12-31";
+      if (a !== b) return a.localeCompare(b);
+      return String(left.createdAt || "").localeCompare(String(right.createdAt || ""));
+    });
+  out({
+    ok: true,
+    action,
+    status: "listed",
+    message: `共 ${filtered.length} 条错题记录`,
+    total: filtered.length,
+    records: filtered,
+  });
+}
+
+function handleErrorDone(options, root) {
+  const date = todayOf(options);
+  const id = requireText(options, "id", "错题 id", 80);
+  const errors = readErrors(root);
+  const record = findError(errors, id);
+  if (record.status === "mastered") {
+    out({ ok: true, action: "error-done", status: "mastered", message: "该错题已标记为掌握", record });
+    return;
+  }
+  if (record.status === "archived") {
+    out({ ok: true, action: "error-done", status: "archived", message: "该错题已归档，不参与复习；如需重练请重新记录一条错题", record });
+    return;
+  }
+  if (record.lastReviewedAt === date) {
+    throw new Error(`该错题在 ${date} 已复习过；同一天重复记录会打乱间隔，请按实际复习日期记录`);
+  }
+  record.reviewCount = (record.reviewCount || 0) + 1;
+  record.lastReviewedAt = date;
+  const note = textOption(options, "note", 1000);
+  if (note) {
+    record.note = record.note ? `${record.note}\n${note}` : note;
+  }
+  record.history = Array.isArray(record.history) ? record.history : [];
+  record.history.push({ date, note: note || null });
+  record.history = record.history.slice(-20);
+  if (record.reviewCount >= REVIEW_INTERVALS.length) {
+    record.status = "mastered";
+    record.nextReviewAt = null;
+  } else {
+    record.status = "active";
+    record.nextReviewAt = addDays(date, REVIEW_INTERVALS[record.reviewCount]);
+  }
+  saveErrors(root, errors);
+  out({
+    ok: true,
+    action: "error-done",
+    status: record.status === "mastered" ? "mastered" : "reviewed",
+    message: record.status === "mastered"
+      ? `已完成第 ${record.reviewCount} 次复习，标记为掌握`
+      : `已完成第 ${record.reviewCount} 次复习，下次复习 ${record.nextReviewAt}`,
+    record,
+  });
+}
+
+function handleErrorStatus(action, options, root) {
+  const id = requireText(options, "id", "错题 id", 80);
+  const errors = readErrors(root);
+  const record = findError(errors, id);
+  record.status = action === "error-mastered" ? "mastered" : "archived";
+  record.nextReviewAt = null;
+  saveErrors(root, errors);
+  out({
+    ok: true,
+    action,
+    status: record.status,
+    message: action === "error-mastered" ? "已标记为掌握" : "已归档",
+    record,
+  });
+}
+
+function handleErrorRemove(options, root) {
+  const id = requireText(options, "id", "错题 id", 80);
+  const errors = readErrors(root);
+  findError(errors, id);
+  errors.records = errors.records.filter((item) => item.id !== id);
+  saveErrors(root, errors);
+  out({ ok: true, action: "error-remove", status: "removed", message: "已删除该错题记录" });
+}
+
+function parseModuleSpecs(options) {
+  const specs = [];
+  for (const raw of listOption(options, "modules")) {
+    const match = String(raw).match(/^(.+?)\s*[:：=]\s*(\d{1,3})$/);
+    if (match) {
+      specs.push({ module: match[1].trim(), count: Number(match[2]) });
+    } else {
+      specs.push({ module: String(raw).trim(), count: null });
+    }
+  }
+  return specs;
+}
+
+function handlePaper(options, root) {
+  const bank = readBank(root);
+  if (bank.questions.length === 0) throw new Error("题库为空，请先导入题目");
+  const progress = readProgress(root);
+  const date = todayOf(options);
+  const subject = normalizeSubject(textOption(options, "subject", 40));
+  const name = textOption(options, "name", 80) || `${subject || "综合"}模考`;
+  const budget = numberOption(options, "minutes", 120, 5, 720, "模考时长");
+  const specs = parseModuleSpecs(options);
+  const mastered = new Set(
+    Object.entries(progress.records)
+      .filter(([, record]) => record?.status === "mastered")
+      .map(([id]) => id),
+  );
+
+  const candidates = bank.questions.filter((question) => {
+    if (mastered.has(question.id)) return false;
+    if (subject && question.subject !== subject && !question.subject.includes(subject)) return false;
+    return true;
+  });
+  if (candidates.length === 0) {
+    out({
+      ok: true,
+      action: "paper",
+      status: "empty",
+      message: subject ? `题库中没有 ${subject} 的可用题目（已掌握的不再组卷）` : "题库中没有可用题目（已掌握的不再组卷）",
+      paper: null,
+    });
+    return;
+  }
+
+  const queues = new Map();
+  for (const question of candidates) {
+    const queue = queues.get(question.module) || [];
+    queue.push(question);
+    queues.set(question.module, queue);
+  }
+  for (const queue of queues.values()) {
+    queue.sort((left, right) => {
+      const leftSeen = progress.records[left.id]?.attempts ? 1 : 0;
+      const rightSeen = progress.records[right.id]?.attempts ? 1 : 0;
+      return leftSeen - rightSeen;
+    });
+  }
+
+  const shortfall = {};
+  const sections = [];
+  let estimatedMinutes = 0;
+
+  if (specs.length > 0) {
+    for (const spec of specs) {
+      const queue = queues.get(spec.module) || [];
+      const count = spec.count ?? queue.length;
+      const picked = queue.splice(0, count);
+      if (picked.length < count) shortfall[spec.module] = count - picked.length;
+      if (picked.length === 0) continue;
+      const minutes = roundMinutes(picked.reduce((sum, question) => sum + minutesForQuestion(question), 0));
+      estimatedMinutes += minutes;
+      sections.push({
+        module: spec.module,
+        requested: count,
+        questionIds: picked.map((question) => question.id),
+        estimatedMinutes: minutes,
+        questions: picked,
+      });
+    }
+  } else {
+    const modules = [...queues.keys()].sort((left, right) => {
+      const leftMinutes = (queues.get(left) || []).reduce((sum, question) => sum + minutesForQuestion(question), 0);
+      const rightMinutes = (queues.get(right) || []).reduce((sum, question) => sum + minutesForQuestion(question), 0);
+      return rightMinutes - leftMinutes || left.localeCompare(right);
+    });
+    const pickedByModule = new Map(modules.map((module) => [module, []]));
+    let remaining = budget;
+    let cursor = 0;
+    let misses = 0;
+    let totalPicked = 0;
+    const maxMisses = Math.max(3, modules.length * 2);
+    while (remaining > 0.001 && misses < maxMisses && totalPicked < 300) {
+      const module = modules[cursor % modules.length];
+      const queue = queues.get(module);
+      const next = queue?.[0];
+      if (!next) {
+        cursor += 1;
+        misses += 1;
+        continue;
+      }
+      const minutes = minutesForQuestion(next);
+      if (minutes > remaining + 0.001 && totalPicked > 0) {
+        cursor += 1;
+        misses += 1;
+        continue;
+      }
+      queue.shift();
+      pickedByModule.get(module).push(next);
+      remaining -= minutes;
+      totalPicked += 1;
+      cursor += 1;
+      misses = 0;
+    }
+    for (const module of modules) {
+      const picked = pickedByModule.get(module);
+      if (!picked.length) continue;
+      const minutes = roundMinutes(picked.reduce((sum, question) => sum + minutesForQuestion(question), 0));
+      estimatedMinutes += minutes;
+      sections.push({
+        module,
+        requested: null,
+        questionIds: picked.map((question) => question.id),
+        estimatedMinutes: minutes,
+        questions: picked,
+      });
+    }
+  }
+
+  const totalQuestions = sections.reduce((sum, section) => sum + section.questionIds.length, 0);
+  if (totalQuestions === 0) {
+    out({
+      ok: true,
+      action: "paper",
+      status: "empty",
+      message: "没有可组卷的题目；请检查科目、模块和已掌握状态。",
+      paper: null,
+    });
+    return;
+  }
+
+  const paper = {
+    version: SCHEMA_VERSION,
+    createdAt: new Date().toISOString(),
+    date,
+    name,
+    subject,
+    minutes: budget,
+    totalQuestions,
+    estimatedMinutes: roundMinutes(estimatedMinutes),
+    sections,
+    shortfall,
+  };
+  savePaper(root, paper);
+  out({
+    ok: true,
+    action: "paper",
+    status: "created",
+    message: `已组卷「${name}」：${totalQuestions} 道，预计 ${paper.estimatedMinutes} 分钟${Object.keys(shortfall).length ? `；题量不足：${Object.entries(shortfall).map(([module, count]) => `${module} 缺 ${count} 道`).join("、")}` : ""}`,
+    paper,
+  });
+}
+
+
 function recalculatePlan(plan, bank, progress) {
   const byId = new Map(bank.questions.map((question) => [question.id, question]));
   for (const day of plan.days || []) {
@@ -1854,15 +2290,23 @@ function handleRemove(options, root) {
 
 function usage() {
   return [
-    "用法：node scripts/bank.mjs <import|list|stats|plan|today|record|remove> [options]",
+    "用法：node scripts/practice.mjs <import|list|stats|plan|today|record|paper|remove|error-add|error-list|error-due|error-done|error-mastered|error-archive|error-remove> [options]",
     "",
-    "import  --file <路径> [--file <路径>] [--subject 行测] [--module 资料分析] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]",
-    "list    [--module 资料分析] [--subject 行测] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]",
-    "stats   [--date YYYY-MM-DD]",
-    "plan    [--days 30] [--daily-minutes 60] [--review-ratio 0.25] [--start YYYY-MM-DD] [--weak 资料分析,数量关系]",
-    "today   [--date YYYY-MM-DD] [--minutes 30]",
-    "record  --id <题目 id> (--answer B | --result right|wrong|skip) [--date YYYY-MM-DD] [--minutes 2] [--note 备注]",
-    "remove  --id <题目 id>",
+    "import         --file <路径> [--file <路径>] [--subject 行测] [--module 资料分析] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]",
+    "list           [--module 资料分析] [--subject 行测] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]",
+    "stats          [--date YYYY-MM-DD]",
+    "plan           [--days 30] [--daily-minutes 60] [--review-ratio 0.25] [--start YYYY-MM-DD] [--weak 资料分析,数量关系]",
+    "today          [--date YYYY-MM-DD] [--minutes 30]",
+    "record         --id <题目 id> (--answer B | --result right|wrong|skip) [--date YYYY-MM-DD] [--minutes 2] [--note 备注]",
+    "paper          [--subject 行测] [--modules \"资料分析:20,判断推理:35\"] [--minutes 120] [--name 行测模考] [--date YYYY-MM-DD]",
+    "remove         --id <题目 id>",
+    "error-add      --topic \"CPA 会计\" --question \"题干摘要\" [--source 来源] [--correct 正确答案] [--mine 我的答案] [--reason 错因] [--note 提醒] [--date YYYY-MM-DD]",
+    "error-list     [--topic \"CPA 会计\"] [--status active|mastered|archived]",
+    "error-due      [--date YYYY-MM-DD]",
+    "error-done     --id <错题 id> [--date YYYY-MM-DD] [--note 复习记录]",
+    "error-mastered --id <错题 id>",
+    "error-archive  --id <错题 id>",
+    "error-remove   --id <错题 id>",
   ].join("\n");
 }
 
@@ -1894,8 +2338,30 @@ function main() {
       case "record":
         handleRecord(options, root);
         return;
+      case "paper":
+        handlePaper(options, root);
+        return;
       case "remove":
         handleRemove(options, root);
+        return;
+      case "error-add":
+        handleErrorAdd(options, root);
+        return;
+      case "error-list":
+        handleErrorList(options, root);
+        return;
+      case "error-due":
+        handleErrorList({ ...options, due: true }, root, "error-due");
+        return;
+      case "error-done":
+        handleErrorDone(options, root);
+        return;
+      case "error-mastered":
+      case "error-archive":
+        handleErrorStatus(action, options, root);
+        return;
+      case "error-remove":
+        handleErrorRemove(options, root);
         return;
       default:
         fail(action, `未知操作 "${action}"\n${usage()}`);

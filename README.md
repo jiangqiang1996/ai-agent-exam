@@ -1,15 +1,15 @@
 # AI Agent Exam Skills
 
-**全考试学习辅导 Agent Skills 合集** —— 面向公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、税务师、教师资格、建造师、执业医师/药师/护士、经济师、社工、CATTI 等职业资格、职称与行业招聘考试，围绕“诊断 → 规划 → 题库 → 学习 → 练习 → 判分 → 复盘 → 面试/实操 → 导出”的学习闭环，把备考中会遇到的问题拆成一组可单独安装、可组合使用的技能。
+**全考试学习辅导 Agent Skills 合集（v3 功能重构版）** —— 面向公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、税务师、教师资格、建造师、执业医师/药师/护士、经济师、社工、CATTI 等职业资格、职称与行业招聘考试。
 
-> 本项目是作者考试技能的主项目，已包含原 **AI Agent Gwy Skills** 的公务员、事业单位功能；原项目进入过渡期，后续统一在这里维护。覆盖范围包含公考、事业单位、国企、职业资格、职称和行业招聘考试。
+v3 不再按“学习阶段”堆技能，而是按**用户真正要做的一件事**划分能力：规划、学讲、练复盘、判分、素材、面试、导出。每个技能只解决一类问题，数据只落一个目录，避免同一道题被两套复习系统重复调度。
 
 遵循 [Agent Skills 规范](https://agentskills.io/specification)，可安装到 **Claude Code、Codex、Cursor、OpenCode、GitHub Copilot、Gemini CLI、Cline、Windsurf、Amp、Roo Code、Kiro、OpenClaw** 等 40+ 宿主。
 
-- 纯 **SKILL.md + Node.js 脚本**，无插件、无宿主 SDK、无运行时服务
+- 纯 **SKILL.md + Node.js 脚本**，无插件运行时代码、无宿主 SDK、无运行时服务
 - 每个技能**自包含**：只装一个也能独立使用，技能之间零交叉引用
-- **用户只需要 `skills/` 目录**；仓库里的 `tools/`、`.github/` 只用于开发、校验和发版，不随技能运行
-- 学习档案、错题本、题库只保存在本地 `data/`，不上传、不联网
+- **用户只需要 `skills/` 目录**；仓库里的 `tools/`、`.github/` 只用于开发、校验和发版
+- 规划档案、题库、刷题进度、错题本只保存在本地 `data/`，不上传、不联网
 - 内置 HTML 渲染器与运行时库，无需 `npm install` 即可导出离线网页
 
 ---
@@ -29,71 +29,63 @@
 | 管理社科 | 社会工作者、人力资源管理师、导游资格、专利代理师、出版专业、心理咨询师 |
 | 语言翻译 | CATTI 笔译/口译、翻译资格 |
 | 行业招聘 | 银行、国企、医院、教师招聘、军队文职等笔试与面试 |
-| 其他职业资格 | 通信、拍卖、资产评估、税务、统计、审计等；未列出的考试可按通用框架接入 |
 
 同一套技能不绑定具体考试：规划、讲题、判分、复盘根据你提供的考试名称、岗位、科目、大纲和题型自适应；遇到冷门考试，会按“通用考试框架 + 该考试大纲”处理。
 
 ---
 
-## 学习闭环
+## 功能架构
 
 ```mermaid
 flowchart LR
-    P[学习档案] --> A[学情诊断与规划]
-    A --> B[考点精讲]
-    A --> QB[题库构建与每日刷题]
-    B --> C[题目精讲]
-    QB --> C
-    C --> D[判分批改]
-    QB --> D
-    D --> E[复盘与错题]
-    E --> A
-    B --> F[案例/论文/面试素材]
-    E --> G[面试与实操训练]
-    F --> G
-    B --> H[资料导出]
-    C --> H
-    E --> H
-    G --> H
-    QB --> H
+    P[exam-plan<br/>规划与档案] --> L[exam-learn<br/>学与讲]
+    P --> PR[exam-practice<br/>练习与复盘]
+    L --> PR
+    PR --> G[exam-grade<br/>判分]
+    G --> PR
+    L --> M[exam-material<br/>素材]
+    M --> I[exam-interview<br/>面试与实操]
+    PR --> E[exam-export<br/>资料导出]
+    L --> E
+    G --> E
+    I --> E
 ```
 
-这套技能不是“一个万能助教”，而是按学习环节分工：
+| 功能 | 技能 | 解决什么问题 |
+|---|---|---|
+| 规划与档案 | `exam-plan` | 考什么、能不能考、先考哪个、怎么排计划、计划完不成怎么调；把稳定信息保存到本地档案 |
+| 学与讲 | `exam-learn` | 一个科目/章节/题型怎么学；用户给出的具体题为什么这样做、错项错在哪 |
+| 练习与复盘 | `exam-practice` | 题目文件怎么变题库、每天刷什么、模考怎么组卷、错题怎么回刷、数据说明什么 |
+| 判分 | `exam-grade` | 客观题对错、批量正确率；主观题能得多少分、差在哪、怎么改 |
+| 素材 | `exam-material` | 申论/综应/论文/面试没内容，怎么积累可核验的素材并用进答案 |
+| 面试与实操 | `exam-interview` | 结构化、无领导、试讲、口译、技能操作怎么练、怎么被点评 |
+| 资料导出 | `exam-export` | 总结、讲解、计划、复盘怎么保存成 Markdown、离线 HTML 或单文件 |
 
-- **先搞清楚考什么、什么时候考、基础如何**，再决定学什么、怎么学。
-- **知识点和题目分开处理**：一个讲体系，一个讲具体题。
-- **做完题要判分、归因、复盘**，否则刷题只是重复。
-- **案例、论文、面试和实操单独训练**，因为它们的能力结构不同。
-- **学习档案和导出是支撑层**，让过程可延续、结果可复习。
+### 为什么是这 7 个技能
 
-### 为什么是这 10 个技能
+职业备考的问题不是按输出格式出现的，而是按用户动作出现的。v3 把 v2 的 10 个技能按功能合并为 7 个：
 
-职业备考的问题不是按输出格式出现的，而是按学习阶段出现的：不知道考哪个证、计划执行不下去、知识点不成体系、题目不会做、做完不知道差在哪、错题反复错、主观题写不出、面试/实操没练过。
-
-因此按“学习环节 + 问题类型”拆分：
-
-| 需求 | 技能 |
-|---|---|
-| 不知道考什么、国考还是省考、怎么选岗、怎么安排 | `exam-plan`（诊断与规划） |
-| 某个科目/章节不懂，行测/申论/公基/综应/职测不会 | `exam-tutor`（考点精讲） |
-| 一道具体题不会 | `exam-explain`（题目精讲） |
-| 想知道能得多少分 | `exam-grade`（判分批改） |
-| 错题反复错、正确率不涨 | `exam-review`（复盘错题） |
-| 题目文件散乱、每天不知道刷什么 | `exam-question-bank`（题库与每日刷题） |
-| 法考案例、软考论文、教资作文没素材 | `exam-material`（主观题素材） |
-| 教资面试、导游口试、CATTI 口译、医师技能 | `exam-interview`（面试与实操） |
-| 每次都要重复说考试、时间、目标 | `exam-profile`（学习档案） |
-| 想把资料保存成可复习的文件 | `exam-export`（资料导出） |
+1. **学与讲合并**：知识框架和单题讲解共享同一套考试语境、科目手册和输出规范。用户说“讲讲图形推理”和“这道图形推理为什么选 B”是同一类教学需求的两个粒度，不该由两个技能各自维护一份科目表。
+2. **练与复盘合并**：题库作答和错题本原来各有一套间隔复习，同一道题可能被两个进度同时调度。现在统一为 `data/practice/` 一套数据、一套 1/3/7/14/30/60 天时间线、一个 `today` 队列。
+3. **规划与档案合并**：档案不是独立业务，它只是规划所需的稳定输入和输出。合并后“先读档案 → 诊断 → 计划 → 保存计划”是一条连续流程。
+4. **判分、素材、面试、导出保持独立**：它们的能力结构不同，输入输出也不同，合并只会让触发词互相污染。
 
 拆分原则：
 
-1. **一个技能解决一类问题**，触发词不重叠。
-2. **知识点和具体题目分开**，一个讲体系，一个逐题确认。
-3. **判分和复盘分开**，判分看单题/单篇，复盘看长期数据。
-4. **计划与知识分开**，计划回答“怎么安排”，知识回答“怎么学”。
-5. **面试/实操独立**，因为能力结构和笔试差异很大。
-6. **题库与刷题排程独立**，因为切题、去重、每日容量和回刷需要脚本与本地数据。
-7. **每个技能自包含**，不引用其它技能；组合方式由用户按流程选择。
+- **一个技能解决一类问题**，触发词不重叠。
+- **数据只落一个目录**，同类进度不维护两套。
+- **技能之间零引用**，组合方式由用户按流程选择。
+- **脚本只依赖 Node 标准库或技能内 vendor**，用户不需要 `npm install`。
+
+### v2 能力到 v3 技能的归属
+
+| v2 能力 | v3 归属 | 变化 |
+|---|---|---|
+| 考点精讲、题目精讲 | `exam-learn` | 两种模式共享科目手册、题面契约和输出规范 |
+| 题库构建、每日刷题、错题本、模考复盘 | `exam-practice` | 统一数据目录、统一回刷时间线、新增模考组卷 |
+| 学情诊断、计划、档案 | `exam-plan` | 档案简化为单份 `data/profile.json`，规划直接读写 |
+| 客观题/主观题判分 | `exam-grade` | 新增批量判分 |
+| 素材、面试、导出 | `exam-material`、`exam-interview`、`exam-export` | 职责不变，统一章节骨架和触发描述 |
 
 ---
 
@@ -101,24 +93,21 @@ flowchart LR
 
 | 技能 | 解决的问题 | 典型触发 | 产物 / 依赖 |
 |---|---|---|---|
-| `exam-plan` | 不知道考哪个证、国考还是省考、怎么选岗、怎么安排时间、计划完不成 | “帮我制定国考/省考/事业单位/国企/软考计划”“每天只有一小时”“还剩三个月来得及吗”“怎么选岗”“先考 CPA 还是税务师” | 学情诊断、阶段计划、每周任务、每日动作；纯 Markdown |
-| `exam-tutor` | 某个科目/章节/题型不懂，需要知识框架、方法、易错点和经典例题 | “讲讲图形推理”“申论大作文怎么立意”“综应案例怎么答”“公基怎么复习”“讲讲软考项目管理”“法考刑法怎么学”“CPA 长投怎么理解” | 知识框架、方法清单、易错辨析、1 道例题；纯 Markdown |
-| `exam-explain` | 拿到一道具体题，不知道为什么选这个、错项错在哪、案例怎么分析 | “这道题怎么做”“为什么选 B”“这个申论题怎么答”“这个综应案例怎么分析”“这道分录怎么做” | 题面确认、知识点、解题步骤、选项/评分点辨析；纯 Markdown，图片题需多模态 |
-| `exam-grade` | 做完题想知道对错、申论/综应/案例/论文/计算能得多少分、差在哪 | “这答案能得多少分”“给我申论打个分”“批改一下这篇软考论文”“这道分录对不对” | 客观题判分、主观题四维评分、得分点/失分点/改写示例；Node.js |
-| `exam-review` | 错题散、正确率上不去、模考不会复盘、申论/案例总偏题 | “整理错题本”“分析这次模考”“行测提不上去”“申论总是偏题”“案例分析总漏点” | 错题本、错因分布、间隔复习、模考复盘；Node.js + 本地 `data/review/` |
-| `exam-question-bank` | 题目文件散乱、重复、科目混乱、不知道每天刷什么；只有讲义没有现成题 | “用这些文件建题库”“按这份讲义出题”“根据题库排每日刷题计划”“今天刷什么” | 本地题库、自编练习题、每日计划、回刷队列、正确率统计；Node.js + 本地 `data/question-bank/` |
-| `exam-material` | 申论/综应没素材、法考案例/软考论文/教资作文/建工/医卫案例没内容、面试只会说套话 | “积累申论素材”“整理时政热点”“软考论文没项目可写”“教资作文没素材” | 素材卡、主题矩阵、案例/论文/面试练习；纯 Markdown |
-| `exam-interview` | 公考/事业单位/国企面试、教资面试、教招试讲、导游现场考试、CATTI 口译、医师技能没经验 | “公务员面试怎么准备”“事业单位面试怎么练”“国企无领导怎么练”“帮我模拟试讲”“口译怎么练” | 审题框架、示范作答、模拟追问、多维点评；纯 Markdown |
-| `exam-profile` | 每次都要重复说考试、岗位、科目、级别、地区、目标、时间 | “记录一下我的情况”“查看我的资料”“保存这份计划” | 本地学习档案、目标、时间约束、学习计划；Node.js + 本地 `data/` |
-| `exam-export` | 想把总结、讲解、计划、论文保存成可复习/可分享的文件 | “导出成 markdown”“做成网页”“变成单文件” | Markdown → HTML → 单文件；Node.js + 内置渲染器 |
+| `exam-plan` | 不知道考什么、国考还是省考、怎么选岗、怎么安排时间、计划完不成；每次都要重复说考试信息 | “帮我制定国考/省考/事业单位/国企/软考计划”“每天只有一小时”“还剩三个月来得及吗”“怎么选岗”“查看/更新我的档案”“保存这份计划” | 学情诊断、阶段计划、每周任务、每日动作、本地档案；Node.js 20+ |
+| `exam-learn` | 某个科目/章节/题型不懂；拿到一道具体题不知道为什么选这个、错项错在哪 | “讲讲图形推理”“申论大作文怎么立意”“综应案例怎么答”“这道题为什么选 B”“分析这张题图”“这个分录怎么做” | 知识框架、方法清单、易错辨析、题面确认、解题步骤；纯 Markdown，图片题需多模态 |
+| `exam-practice` | 题目文件散乱、重复；不知道每天刷什么；想组模考卷；错题反复错、正确率不涨 | “用这些文件建题库”“按这份讲义出题”“今天刷什么”“排一周刷题计划”“组一套模考卷”“整理错题本”“分析这次模考” | 本地题库、自编题、每日计划、模考卷、错题本、间隔复习、正确率统计；Node.js 20+ |
+| `exam-grade` | 做完题想知道对错；申论/综应/案例/论文/计算能得多少分、差在哪 | “这答案能得多少分”“给我申论打个分”“批改一下这篇软考论文”“这道分录对不对”“帮我把这组选择题判了” | 客观题单题/批量判分、主观题四维评分、得分点/失分点/改写示例；Node.js 20+ |
+| `exam-material` | 申论/综应没素材、法考案例/软考论文/教资作文/建工/医卫案例没内容、面试只会说套话 | “积累申论素材”“整理时政热点”“软考论文没项目可写”“教资作文没素材”“这个主题有哪些案例” | 素材卡、主题矩阵、配题/论证/涵摄/口述练习；纯 Markdown |
+| `exam-interview` | 公考/事业单位/国企面试、教资面试、教招试讲、导游现场考试、CATTI 口译、医师技能没经验 | “公务员面试怎么准备”“无领导怎么练”“帮我模拟试讲”“导游面试怎么讲”“口译怎么练”“医师技能怎么答” | 审题框架、示范作答、模拟追问、多维点评、训练计划；纯 Markdown |
+| `exam-export` | 想把总结、讲解、计划、论文保存成可复习、可分享的文件 | “导出成 markdown”“做成网页”“要带公式和图表”“变成单文件”“生成离线版” | Markdown → HTML → 单文件；Node.js 20+ + 内置渲染器 |
 
 ---
 
 ## 技能详解
 
-### 1. `exam-plan`：学情诊断与备考规划
+### 1. `exam-plan`：规划与档案
 
-**作用**：先判断用户要考什么、处在什么阶段、目标是什么、约束有哪些，再把目标拆成阶段计划、每周任务、每日动作和复盘节点。
+**作用**：先判断用户要考什么、处在什么阶段、目标是什么、约束有哪些，再把目标拆成阶段计划、每周任务、每日动作和复盘节点；需要跨会话延续时，把考试信息、时间约束、目标和计划保存到本地档案。
 
 **适合**：
 
@@ -128,348 +117,244 @@ flowchart LR
 - 比较不同考试、岗位、级别、科目组合或专业方向。
 - 计划执行不下去，需要诊断卡点和调整。
 - 上次未通过，需要分析原因并决定是否重考。
+- 想查看、更新或重置本地学习档案。
 
-**不适合**：系统讲知识点、讲一道具体题、判分、分析长期错题。
+**不适合**：系统讲知识点、讲一道具体题、判分、分析长期错题、建题库排每日刷题。
 
-**输出**：五段式诊断（现状、目标差距、主要矛盾、优先级、风险）+ 四层计划（阶段、每周、每日、复盘）+ 取舍建议。
+**输出**：五段式诊断（现状、目标差距、主要矛盾、优先级、风险）+ 四层计划（阶段、每周、每日、复盘）+ 取舍建议；档案操作返回简洁结果。
 
-**关键文件**：`references/diagnosis.md`（诊断问卷、目标定位、岗位/科目搭配）、`references/exam-catalog.md`（公考/事业单位/国企与九大类考试科目与周期）、`references/public-sector.md`（公考/事业单位/国企专项）、`references/study-plan.md`（分考试类型计划模板）、`references/plan-adjustment.md`（计划调整）、`references/exam-calendar.md`（流程与节点）、`references/resources.md`（资料选择）、`references/roles/`（在职/在校/全职/转行 4 张经验卡）。
+**关键文件**：`references/diagnosis.md`、`references/exam-catalog.md`、`references/public-sector.md`、`references/study-plan.md`、`references/plan-adjustment.md`、`references/exam-calendar.md`、`references/resources.md`、`references/profile-schema.md`、`references/roles/`（在职/在校/全职/转行 4 张经验卡）。
 
-**依赖**：纯 Markdown，无脚本。
+**脚本**：`scripts/profile.mjs`，数据只写 `data/profile.json`。
+
+```bash
+node skills/exam-plan/scripts/profile.mjs show
+node skills/exam-plan/scripts/profile.mjs set --name "张三" --exam "ruankao,fakao" --region 广东 --identity working --target-date 2027-05-23 --daily-minutes 120 --goal "软考高级一次通过"
+node skills/exam-plan/scripts/profile.mjs plan --file plan.md
+node skills/exam-plan/scripts/profile.mjs reset --yes
+```
 
 ---
 
-### 2. `exam-tutor`：考点精讲
+### 2. `exam-learn`：学与讲
 
-**作用**：把一类题、一个模块或一个专业领域讲成可复用的知识框架和方法体系，再配少量经典例题帮助理解。
+**作用**：一个技能、两种模式。**体系模式**讲清一个科目/章节/题型“考什么、怎么识别、用什么方法、容易错在哪”；**题目模式**精讲用户给出的一道题，先确认题面，再讲知识点、解题步骤和选项/评分点。
 
 **适合**：
 
 - 总结行测、申论、公基、综应、职测，以及软考、法考、CPA、教资、建工、医卫、管理、语言等科目的知识框架。
 - 梳理章节、比较题型、理解方法适用条件。
 - 问“这个模块怎么学”“这类题怎么识别”“公式怎么用”“法条怎么套”“案例怎么分析”“论文怎么写”“申论怎么立意”。
-- 需要 1 道代表性经典例题。
+- 贴出一道题、一张题图或一个题目文件，要求讲解。
+- 问“这道题为什么选 B”“这个选项错在哪”“这个申论题怎么答”“这个综应案例怎么分析”。
 
-**不适合**：具体题目讲解、制定计划、判分、错题复盘、导出。
+**不适合**：制定计划、判分、长期错题复盘、批量建题库、导出文件。
 
-**输出**：单角色长回答（考什么 → 知识框架 → 核心方法 → 易错辨析 → 经典例题 → 复习建议）或多角色互补判断 + 总结。
+**输出**：体系模式给知识框架 + 方法 + 易错 + 1 道例题；题目模式给题面确认 + 知识点定位 + 解题步骤 + 选项/评分点辨析。
 
-**关键文件**：`references/routing.md`（公考/事业单位/国企与九大类科目路由）、`references/knowledge-map.md`（知识地图）、`references/exam-context.md`（公职/国企/资格/职称/实操/招聘考试差异）、`references/roles/`（11 张专业角色卡，含公务员事业单位、国企、软考、法考、财会、教资、建工、医卫、管理、语言、总教研）、`references/output-format.md`（题目与图示规范）。
+**关键文件**：`references/routing.md`、`references/knowledge-map.md`、`references/exam-context.md`、`references/subject-playbook.md`、`references/question-artifact.md`、`references/output-format.md`、`references/roles/`（11 张专业角色卡）。
 
 **依赖**：纯 Markdown。网络图、进度图、结构图、病例流程、财务关系等使用 SVG/Canvas/Mermaid/Chart.js/Markmap 代码块绘制。
 
 ---
 
-### 3. `exam-explain`：题目精讲
+### 3. `exam-practice`：练习与复盘
 
-**作用**：把用户提供的题目收敛成结构化题面，确认无误后，先总结知识点，再讲清解题步骤、选项/评分点辨析和易错点。
+**作用**：把题目文件整理成可去重题库；按每天可用时间排刷题计划；按模块蓝图组限时模考卷；记录作答并按统一间隔回刷；管理错题本；把正确率、错因和模考数据转成改进行动。
 
 **适合**：
 
-- 图片题、文字题、文件中的题目。
-- 行测、申论、公基、综应、职测，国企笔试，软考综合知识/案例/论文、法考客观/主观、CPA 计算/分录、教资材料分析/教学设计、建工实务、医卫病例、CATTI 翻译。
-- 用户问“这道题为什么选 B”“这个申论题怎么答”“这个综应案例怎么分析”“这篇论文怎么改”。
+- 提供 TXT、Markdown、CSV、JSON、Word、PDF、图片或扫描件，要求整理成题库。
+- 只有教材、讲义、法条、规范、笔记，要求据此生成标注“自编”的练习题。
+- 说“用这些文件建题库”“按这份讲义出题”“题目太多，帮我分类去重”。
+- 要根据题库安排每天刷多少题、刷哪些科目、先刷新题还是先复习。
+- 说“今天刷什么”“每天只有 30 分钟怎么安排”“帮我排一周刷题计划”。
+- 要按模块蓝图组一套限时模考卷。
+- 要记录当天做题结果、查看正确率、让错题按间隔回刷。
+- 要整理错题本、查看待复习错题、标记掌握或归档。
+- 刚做完一套卷或一次模考，要分析分数结构、时间分配和取舍。
+- 说“正确率上不去”“刷了很多题没效果”“案例分析总是漏点”。
 
-**不适合**：批量出题、制定计划、判分、导出。
+**不适合**：只讲一道题、系统讲知识点、批改主观题、制定长期备考计划、选岗选考试。
 
-**输出**：`QuestionArtifact`（题面、布局、置信度、完整度、未识别区域）+ 确认门控 + 客观题五段讲解或主观题评分点/作答框架。
+**输出**：题库、导入汇报、每日计划、7 天预览、模考卷、错题记录、复盘结论。
 
-**关键文件**：`references/question-artifact.md`（题面契约与确认门控）、`references/subject-playbook.md`（分考试类型讲解手册）。
+**关键文件**：`references/import-format.md`、`references/planning.md`、`references/data-schema.md`、`references/error-book.md`、`references/mock-review.md`、`references/review-cycle.md`。
 
-**依赖**：纯 Markdown；图片题依赖宿主多模态识别能力。
+**脚本**：`scripts/practice.mjs`，数据只写 `data/practice/`。
+
+```bash
+# 建题库
+node skills/exam-practice/scripts/practice.mjs import --file "data/practice/imports/2026-软考中级.md" --subject "软考中级"
+
+# 排每日计划
+node skills/exam-practice/scripts/practice.mjs plan --days 30 --daily-minutes 45 --weak "会计,税法"
+
+# 今天刷什么
+node skills/exam-practice/scripts/practice.mjs today
+
+# 记录一道客观题
+node skills/exam-practice/scripts/practice.mjs record --id "q_..." --answer "B"
+
+# 组一套模考卷
+node skills/exam-practice/scripts/practice.mjs paper --subject 行测 --modules "资料分析:20,判断推理:35" --minutes 120
+
+# 错题本
+node skills/exam-practice/scripts/practice.mjs error-add --topic "CPA 会计" --question "长期股权投资权益法" --reason "依据记错"
+node skills/exam-practice/scripts/practice.mjs error-done --id "<错题 id>"
+
+# 统计
+node skills/exam-practice/scripts/practice.mjs stats
+```
 
 ---
 
 ### 4. `exam-grade`：判分与批改
 
-**作用**：客观题做确定性选项对比；主观题按内容、结构、专业规范、语言四个维度给分档、得分点、失分点和改进建议。
+**作用**：客观题做确定性的选项对比，支持单题和批量；主观题按内容、结构、专业规范、表达四个维度给出分档、得分点、失分点和改写示例。
 
 **适合**：
 
 - 给出自己的选项和正确答案，想知道对错。
-- 上传/粘贴申论、综应、公基简答、法考案例、软考论文、CPA 计算/分录、教资材料分析/教学设计、建工实务、医卫病例答案，想知道大概分数和失分点。
-- 对比两版答案、找差距。
-- 批量判客观题。
+- 给出一组选择题答案，要求批量判分或算正确率。
+- 上传或粘贴申论、综应、公基简答、法考案例、软考论文、CPA 计算/分录、教资材料分析/教学设计、建工实务、医卫病例答案。
+- 要求对比两版答案、找出差距。
+- 要求按考试评分标准批改主观题。
 
-**不适合**：讲一道新题、制定计划、分析长期错题趋势、预测真实考试分数。
+**不适合**：讲题、制定计划、分析长期错题趋势、预测真实考试分数、代替官方阅卷。
 
-**输出**：客观题判分 JSON/结论；主观题档位 + 区间分 + 评分假设 + 得分点 + 失分点 + 改写示例。
+**输出**：客观题对错/批量正确率；主观题分档区间、得分点、失分点、改进建议、改写示例。
 
-**关键文件**：`scripts/grade.mjs`（客观题规范化对比）、`references/objective.md`（客观题规则）、`references/subjective.md`（分题型评分细则）、`references/feedback.md`（批改话术）。
+**关键文件**：`references/objective.md`、`references/subjective.md`、`references/feedback.md`。
 
-**依赖**：Node.js 20+；脚本只用标准库。
+**脚本**：`scripts/grade.mjs`。
 
----
-
-### 5. `exam-review`：复盘与错题管理
-
-**作用**：把错题、套卷、模考和阶段数据转成可执行的改进项，管理本地错题本，按间隔重复安排复习。
-
-**适合**：
-
-- 整理错题本、查看今天该复习什么。
-- 刚做完一套行测/申论/职测/综应/专业套卷或一次模考，要分析分数结构、时间分配和取舍。
-- 正确率上不去、同类题反复错、刷题没效果。
-- 行测做不完、申论总偏题、案例分析总漏点、分录总错方向、法条记混。
-- 要制定日/周/月复盘节奏。
-
-**不适合**：讲一道新题、判一篇主观题、制定从零开始的长期计划、纯情绪宣泄。
-
-**输出**：错因分类（知识盲区/依据记错/方法不会/审题错误/计算失误/表达不规范/时间不够/蒙错/状态问题）+ 1–3 个改进动作 + 验证方式 + 错题本记录。
-
-**关键文件**：`scripts/review.mjs`（错题本增删查改、到期复习、统计）、`references/error-book.md`（错题规范）、`references/mock-review.md`（套卷/模考复盘）、`references/review-cycle.md`（复盘周期与平台期）。
-
-**依赖**：Node.js 20+；数据只写 `data/review/`。
+```bash
+node skills/exam-grade/scripts/grade.mjs --type objective --correct "ABD" --user "A,B,D"
+node skills/exam-grade/scripts/grade.mjs batch --file answers.json
+```
 
 ---
 
-### 6. `exam-question-bank`：题库构建与每日刷题
+### 5. `exam-material`：主观题、论文与面试素材
 
-**作用**：把用户提供的题目文件整理成本地题库；文件是教材、讲义、法条、规范、笔记、申论范文时，按材料生成标注为自编的练习题；再按每天可用时间生成每日刷题计划，并跟踪正确率和错题回刷。
-
-**适合**：
-
-- 提供 TXT、Markdown、CSV、JSON、Word、PDF 或图片，要求整理成题库。
-- 题目散、重复、科目混乱，需要切题、去重、分类。
-- 只有讲义或笔记，要求按材料出练习题。
-- 要按每天 30/60 分钟安排行测、申论、公基、综应、职测或专业科目。
-- 要记录当天结果、查看正确率、让错题按 1、3、7、14、30 天回刷。
-
-**不适合**：只讲一道题、系统讲知识点、批改主观题、分析长期错题原因、把自编题当真题。
-
-**输出**：本地题库（`data/question-bank/bank.json`）+ 每日计划（`plan.json`）+ 做题进度（`progress.json`）+ 7 天预览 + 每日结算。
-
-**关键文件**：`scripts/bank.mjs`（切题、去重、排程、记录、回刷）、`references/import-format.md`（文件格式与转写）、`references/planning.md`（排程规则）、`references/data-schema.md`（数据结构）。
-
-**依赖**：Node.js 20+；数据只写 `data/question-bank/`；PDF/Word/图片需要当前环境具备读取或 OCR 能力。
-
----
-
-### 7. `exam-material`：申论/综应、论文与面试素材
-
-**作用**：按主题整理申论/综应素材、时政热点、政策表述、法律案例、行业政策、项目案例、教育案例、工程规范、医卫指南、财经数据、人物事例与名言金句，并训练用户把素材用到案例分析、论文、写作和面试中。
+**作用**：按主题建立可核验、可调用、可复用的素材库，并训练用户把素材用到申论、综应、法考案例、软考论文、教资写作、建工/医卫案例和面试答题中。
 
 **适合**：
 
-- 申论大作文没素材、综合分析不会展开、综应案例没内容。
-- 法考案例没素材、软考论文没项目可写。
-- 教资作文没素材、建工/医卫案例缺依据。
-- 公考/事业单位/国企面试只会说套话、案例少。
-- 要整理某个主题的素材卡、主题矩阵。
-- 要给一道题配素材、做论证/案例涵摄/口述练习。
+- 积累申论大作文、综合分析、综应、公考/事业单位/国企面试素材。
+- 积累法考案例、软考论文项目、教资写作、建工实务、医卫病例、财经分析或翻译表达素材。
+- 整理某个主题的时政热点、政策表述、案例和数据。
+- 说“论文没项目可写”“案例只会背结论”“申论没东西写”“面试只会说套话”。
+- 做素材卡片、主题矩阵、每日积累计划。
+- 给一段素材找适用题目，或给一道题找可用素材。
 
-**不适合**：系统讲题型方法、批改整篇答案、制定计划、模拟面试。
+**不适合**：系统讲题型方法、批改整篇答案、制定长期计划、模拟面试、预测考题。
 
-**输出**：素材卡（主题、背景、事实/依据、观点、适用题型、使用示例、注意事项）+ 主题矩阵 + 素材配题/论证/案例涵摄/口述练习。
+**输出**：素材卡、主题矩阵、素材配题、论证段落、案例涵摄、口述练习、素材库体检。
 
-**关键文件**：`references/material-card.md`（素材卡模板）、`references/topic-bank.md`（申论/综应、行业与国企主题库）、`references/usage.md`（案例/论文/面试用法）、`references/sources.md`（来源与核实）。
+**关键文件**：`references/material-card.md`、`references/topic-bank.md`、`references/usage.md`、`references/sources.md`。
 
 **依赖**：纯 Markdown；时政与行业内容需要联网核验或用户提供来源。
 
 ---
 
-### 8. `exam-interview`：面试、口试与实操答辩
+### 6. `exam-interview`：面试、口试与实操答辩
 
-**作用**：帮用户判断面试/口试形式、拆解答题结构、做模拟训练和点评，覆盖公务员、事业单位、国企招聘结构化/无领导/结构化小组，教资面试、教师招聘、导游现场考试、CATTI 口译、医师技能。
-
-**适合**：
-
-- 第一次进面/进考场，不知道从哪开始。
-- 练结构化、半结构化、无领导、结构化小组、试讲/说课、现场讲解、口译、技能操作。
-- 要模拟面试、追问、压力测试。
-- 答题卡壳、内容空泛、逻辑乱、超时、操作遗漏。
-
-**不适合**：学笔试知识点、批改笔试主观题、整理笔试素材、预测面试题。
-
-**输出**：审题要点 + 答题/展示框架 + 口语化示范 + 模拟追问 + 多维点评（审题、内容、结构、表达、专业规范、时间）+ 下一次训练动作。
-
-**关键文件**：`references/question-types.md`（题型框架）、`references/mock-interview.md`（模拟流程与评分表）、`references/scoring.md`（表达与评分维度）、`references/leaderless.md`（无领导/结构化小组）。
-
-**依赖**：纯 Markdown；需要宿主交互式提问能力做模拟面试。
-
----
-
-### 9. `exam-profile`：学习档案
-
-**作用**：管理考试名称、岗位、级别/方向、地区、身份、考试日期、每日可投入时间、目标、学习计划，减少重复提问，让规划和复盘基于同一套约束。
+**作用**：判断面试/口试形式，拆解答题结构，做模拟训练、追问、点评和训练计划。
 
 **适合**：
 
-- 第一次使用，创建档案。
-- 查看/修改个人资料、目标、时间约束。
-- 保存学习计划。
-- 覆盖旧档案、重新开始。
+- 准备公务员、事业单位、国企招聘面试，不知道从哪开始。
+- 练习结构化面试、半结构化、无领导小组讨论、结构化小组、专业面。
+- 准备教师资格面试、教师招聘面试：结构化、试讲、说课、答辩。
+- 准备导游现场考试、CATTI 口译/翻译复试、医师实践技能。
+- 准备银行、国企、企业招聘的结构化面试或无领导小组讨论。
+- 发来一道面试题/试讲题目/操作题，要求讲解、示范或点评。
+- 要模拟面试，包括追问和压力测试。
+- 表达卡壳、内容空泛、逻辑混乱、操作步骤遗漏、时间控制不好。
+- 要制定面试/口试训练计划或素材积累计划。
 
-**不适合**：只问知识点/题目、不需要读写档案、要求云端同步或保存敏感信息。
+**不适合**：讲笔试知识点、批改笔试主观题、整理笔试素材、预测面试题、代替面试或伪造经历。
 
-**输出**：本地 `data/users/<uuid>.json` 档案 + 名字索引；JSON 结果，代理转成简洁摘要。
+**输出**：审题、答题框架、示范作答、模拟追问、多维点评、训练计划。
 
-**关键文件**：`scripts/profile.mjs`（check/create/load/stats/update/plan/overwrite/list）、`references/schema.md`（数据结构与考试 key）。
+**关键文件**：`references/question-types.md`、`references/mock-interview.md`、`references/scoring.md`、`references/leaderless.md`。
 
-**依赖**：Node.js 20+；数据只写 `data/`。
+**依赖**：纯 Markdown；涉及具体地区/机构考情时需要用户提供公告或真题。
 
 ---
 
-### 10. `exam-export`：学习资料导出
+### 7. `exam-export`：资料导出
 
-**作用**：把学习内容保存为 Markdown，再转成带公式、图表、目录、答案折叠、涂鸦板的离线 HTML，需要时内联成单文件。
+**作用**：把已经整理好的学习内容落成可复习、可分享、可离线打开的文件：Markdown → HTML → 单文件 HTML。
 
 **适合**：
 
-- 保存知识点总结、题目讲解、案例分析、论文、计划、复盘。
-- 要网页、公式、流程图、数据图表、思维导图、折叠答案、涂鸦板。
-- 要单文件、离线分享、长期归档。
+- 说“导出”“保存为 md”“存成 Markdown”“导出到文件”。
+- 把考点总结、题目讲解、案例分析、论文、学习计划、错题复盘保存下来复习。
+- 说“导出成 HTML”“做成网页”“要带公式和图表”“要能折叠答案”。
+- 已有 `.md` 源文件，希望生成只读的复习页面。
+- 说“把这个 HTML 变成单文件”“生成离线版”“打包成一个文件”。
 
-**不适合**：PDF/Word/PPT、图片压缩、加密、直接编辑 HTML。
+**不适合**：没有明确导出意图时自动写文件；PDF/Word/PPT/图片压缩/加密；把内容写进项目源码；没有 `.md` 却要求 HTML；直接编辑 HTML 内容。
 
-**输出**：
+**输出**：`output/<标题>-<时间戳>.md`、`output/<标题>-<时间戳>.html` + 资源目录、`output/<标题>-<时间戳>-inlined.html`。
 
-- Markdown：`output/<标题>-<时间戳>.md`。
-- HTML：`output/<标题>-<时间戳>.html` + `<同名>-assets/` 资源目录。
-- 单文件：`output/<标题>-<时间戳>-inlined.html`。
+**关键文件**：`references/markdown.md`、`references/html.md`、`references/inline.md`、`references/syntax.md`。
 
-**关键文件**：`scripts/export-markdown.mjs`、`scripts/convert-md-to-html.mjs`、`scripts/inline-html.mjs`、`scripts/vendor/`（渲染器、内联器、离线运行时库）、`references/markdown.md`、`references/html.md`、`references/inline.md`、`references/syntax.md`。
+**脚本**：`scripts/export-markdown.mjs`、`scripts/convert-md-to-html.mjs`、`scripts/inline-html.mjs`，以及已提交的 `scripts/vendor/` 渲染器与运行时。
 
-**依赖**：Node.js 20+；渲染器与运行时库已打包，无需 `npm install`。
+```bash
+node skills/exam-export/scripts/export-markdown.mjs --title "软考-进度管理总结" --input output/.tmp/note.md
+node skills/exam-export/scripts/convert-md-to-html.mjs --input output/软考-进度管理总结.md
+node skills/exam-export/scripts/inline-html.mjs --input output/软考-进度管理总结.html
+```
 
 ---
 
-## 一般使用流程
+## 典型使用流程
 
 ### 最小可用组合
 
-如果只想先开始，不需要一次装完：
+只装一个技能也能用：
 
-```text
-exam-plan（先定考试、目标和计划）
-  → exam-tutor（按计划学知识点）
-  → exam-explain（遇到不会的题就讲）
-  → exam-export（把笔记导出来复习）
-```
+- 只想知道怎么安排：`exam-plan`
+- 只想学知识点/讲题：`exam-learn`
+- 只想刷题和复盘：`exam-practice`
+- 只想批改：`exam-grade`
+- 只想积累素材：`exam-material`
+- 只想练面试：`exam-interview`
+- 只想导出资料：`exam-export`
 
 ### 完整学习闭环
 
-#### 第 1 步：建立学习档案
-
-告诉代理你的考试名称、级别/方向、地区、身份、考试日期、每天可投入时间、目标。代理会创建本地档案，后续需要时可以直接加载。
-
 ```text
-我是广东在职考生，准备省考，目标日期 2027 年 3 月，每天大概 1 小时，行测目标 70 分。
-```
-
-```text
-我是广东在职考生，准备软考高级信息系统项目管理师，目标日期 2027 年 5 月，每天大概 1.5 小时，目标是三科一次通过。
-```
-
-#### 第 2 步：学情诊断与规划
-
-如果已经建立档案，先把档案中的考试、级别、地区、身份、考试日期、每日时长和目标告诉代理；代理会基于这些约束做诊断。还没有档案时，代理会先问清基础、剩余时间、薄弱科目，再给诊断和四层计划。
-
-```text
-帮我看看现在的情况，排一个 3 个月计划。
-```
-
-#### 第 3 步：按计划学知识点
-
-每个模块先要框架，再要方法和易错点，最后用 1 道经典例题验证。
-
-```text
-先梳理资料分析的公式体系，再给我一道代表性例题。
-```
-
-```text
-先梳理软考高级项目管理的十大管理域，再给我一道案例分析题。
-```
-
-#### 第 4 步：导入题库，生成每日刷题计划
-
-把题目文件交给代理，代理会切题、去重、识别科目和答案，生成题库，再按每天可用时间排新题与回刷。文件里已经有题目就直接整理；只有讲义或笔记时，代理会先出 3 道样题确认，再生成标注为自编的练习题。
-
-```text
-这是我整理的资料分析和判断推理题目，帮我做成题库，每天 40 分钟，排一个月。
-```
-
-```text
-这是我整理的软考综合知识和案例分析题目，帮我做成题库，每天 40 分钟，排一个月。
-```
-
-#### 第 5 步：做题与讲题
-
-遇到具体题，直接发文字或图片。题面不清晰时，代理会先让你确认，再讲解。
-
-```text
-这道题为什么选 B？（附题目图片）
-```
-
-#### 第 6 步：判分与批改
-
-客观题对答案；申论、综应、法考案例、软考论文、CPA 计算/分录、教资教学设计按四维评分，给得分点、失分点和改写示例。
-
-```text
-这是我写的申论大作文，帮我按考试标准批改一下。
-```
-
-```text
-这是我写的软考高级论文，帮我按考试标准批改一下。
-```
-
-#### 第 7 步：复盘与错题
-
-把错题记录到本地错题本，按 1、3、7、14、30、60 天复习；套卷和模考按分数结构、时间分配、取舍复盘。
-
-```text
-帮我把这道错题记下来，按间隔复习安排。
-分析一下这次模考，主要问题在哪。
-```
-
-#### 第 8 步：素材积累
-
-按主题整理素材卡，每条素材有来源、观点、适用题型和使用示例；用“素材配题/案例涵摄/口述”验证会不会用。
-
-```text
-帮我整理基层治理主题的素材，按政策、案例、数据、观点各给我一条，标注来源，再示范怎么用进大作文分论点。
-```
-
-```text
-帮我整理工程安全主题的案例和规范依据，每个角度给我一条能用的。
-```
-
-#### 第 9 步：面试、口试与实操
-
-进面/进考场后按目标形式练审题、框架、口述/试讲/操作和追问。
-
-```text
-帮我模拟一道公务员结构化面试题，我答完你追问两个问题并点评。
-```
-
-```text
-帮我模拟一道高中语文试讲题，我讲完你追问并点评。
-```
-
-#### 第 10 步：导出复习资料
-
-把总结、讲解、计划导出为 Markdown；需要公式、图表、折叠答案时转 HTML；需要单文件分享时内联。
-
-```text
-把刚才的软考项目管理总结导出成 HTML，要能离线打开。
+1. exam-plan       读档案/诊断 → 定考试与目标 → 四层计划 → 保存计划
+2. exam-learn      按计划学知识框架/题型方法
+3. exam-practice   建题库 → 每日刷题 → 模考组卷 → 记录进度
+4. exam-learn      遇到不会的题，单题精讲
+5. exam-grade      主观题/客观题判分
+6. exam-practice   错题回刷 + 模考复盘 + 周调整
+7. exam-material   主观题、论文、面试素材
+8. exam-interview  面试/口试/实操模拟
+9. exam-export     把总结、计划、复盘导出复习
 ```
 
 ### 不同场景的推荐组合
 
-| 场景 | 推荐流程 |
+| 场景 | 推荐组合 |
 |---|---|
-| 从零开始 | `exam-profile` → `exam-plan` → `exam-tutor` → `exam-export` |
-| 公考/事业单位 | `exam-plan`（选岗+计划）→ `exam-tutor`（行测/申论/综应）→ `exam-question-bank`（刷题）→ `exam-grade`（申论批改）→ `exam-interview`（面试） |
-| 国企招聘 | `exam-plan`（行业/岗位）→ `exam-tutor`（综合/专业/英语）→ `exam-question-bank` → `exam-interview`（结构化/无领导） |
-| 自带题库 | `exam-question-bank`（建库+每日计划）→ `exam-explain`（不会的题）→ `exam-review`（长期错题） |
-| 日常刷题 | `exam-question-bank` → `exam-explain` → `exam-grade` → `exam-review` |
-| 正确率平台期 | `exam-review` → `exam-tutor`（补方法）→ `exam-explain`（验证） |
-| 法考主观题 | `exam-tutor`（答题结构）→ `exam-material`（案例素材）→ `exam-grade`（批改）→ `exam-review`（复盘） |
-| 软考论文 | `exam-tutor`（论文结构）→ `exam-material`（项目素材）→ `exam-grade`（批改）→ `exam-review`（复盘） |
-| 教资面试 | `exam-profile`（学段学科）→ `exam-interview`（试讲/结构化）→ `exam-material`（教育素材）→ `exam-review`（复盘） |
-| 考前冲刺 | `exam-review`（错题/模考）→ `exam-plan`（调整节奏）→ `exam-export`（资料归档） |
-
-> 技能之间零交叉引用，代理不会自动调用另一个技能；你需要什么就触发什么，或按上表组合使用。
+| 从零开始 | `exam-plan` → `exam-learn` → `exam-practice` → `exam-export` |
+| 公考/事业单位 | `exam-plan`（选岗+计划）→ `exam-learn`（行测/申论/综应）→ `exam-practice`（刷题+模考）→ `exam-grade`（申论批改）→ `exam-interview`（面试） |
+| 国企招聘 | `exam-plan`（行业/岗位）→ `exam-learn`（综合/专业/英语）→ `exam-practice` → `exam-interview`（结构化/无领导） |
+| 自带题库 | `exam-practice`（建库+每日计划+错题本）→ `exam-learn`（不会的题） |
+| 日常刷题 | `exam-practice` → `exam-learn` → `exam-grade` → `exam-practice`（复盘） |
+| 正确率平台期 | `exam-practice`（看数据）→ `exam-learn`（补方法）→ `exam-practice`（验证） |
+| 法考主观题 | `exam-learn`（答题结构）→ `exam-material`（案例素材）→ `exam-grade`（批改）→ `exam-practice`（复盘） |
+| 软考论文 | `exam-learn`（论文结构）→ `exam-material`（项目素材）→ `exam-grade`（批改）→ `exam-practice`（复盘） |
+| 教资面试 | `exam-plan`（学段学科）→ `exam-interview`（试讲/结构化）→ `exam-material`（教育素材）→ `exam-practice`（复盘） |
+| 考前冲刺 | `exam-practice`（错题/模考）→ `exam-plan`（调整节奏）→ `exam-export`（资料归档） |
 
 ---
 
@@ -517,14 +402,11 @@ npx skills add https://github.com/jiangqiang1996/ai-agent-exam.git --list
 ```text
 skills/
   exam-plan/
-  exam-tutor/
-  exam-explain/
+  exam-learn/
+  exam-practice/
   exam-grade/
-  exam-review/
-  exam-question-bank/
   exam-material/
   exam-interview/
-  exam-profile/
   exam-export/
 ```
 
@@ -534,34 +416,20 @@ skills/
 
 | 技能 | 要求 |
 |---|---|
-| `exam-plan`、`exam-tutor`、`exam-material`、`exam-interview` | 纯 Markdown，无额外依赖 |
-| `exam-explain` | 纯 Markdown；图片题依赖宿主多模态识别能力 |
-| `exam-profile`、`exam-grade`、`exam-review` | Node.js 20+ |
-| `exam-question-bank` | Node.js 20+；数据只写 `data/question-bank/`；PDF/Word/图片需要当前环境具备读取或 OCR 能力 |
+| `exam-learn`、`exam-material`、`exam-interview` | 纯 Markdown，无额外依赖 |
+| `exam-plan` | Node.js 20+；档案只写 `data/profile.json` |
+| `exam-practice` | Node.js 20+；数据只写 `data/practice/`；PDF/Word/图片需要当前环境具备读取或 OCR 能力 |
+| `exam-grade` | Node.js 20+；客观题判分脚本只用标准库 |
 | `exam-export` | Node.js 20+；渲染器与运行时库已随技能打包，无需 `npm install` |
 
-### 从 AI Agent Gwy Skills 迁移
+### 从旧版迁移
 
-本项目已包含原公考/事业单位版本的功能。迁移时先卸载旧技能，再安装新技能，避免同类触发词同时存在：
+v3 是**破坏性重构**：旧版 10 个技能已按功能合并为 7 个，旧数据目录不再读取。迁移步骤：
 
-```bash
-# 1. 卸载旧技能（按需替换为实际安装的 gwy-* 技能）
-npx skills remove -s gwy-plan -y
-npx skills remove -s gwy-tutor -y
-npx skills remove -s gwy-explain -y
-npx skills remove -s gwy-grade -y
-npx skills remove -s gwy-review -y
-npx skills remove -s gwy-question-bank -y
-npx skills remove -s gwy-material -y
-npx skills remove -s gwy-interview -y
-npx skills remove -s gwy-profile -y
-npx skills remove -s gwy-export -y
-
-# 2. 安装新技能
-npx skills add https://github.com/jiangqiang1996/ai-agent-exam.git --all
-```
-
-本地 `data/` 数据结构保持兼容：学习档案、错题本、题库可以按原路径继续读取；新项目会识别 `guokao`、`shengkao`、`shiyedanwei` 等旧考试 key。
+1. 卸载旧版全部技能，避免同类触发词同时存在。
+2. 安装 v3 技能。
+3. 重新建立 `data/profile.json`；题库可用原题文件重新导入。
+4. 旧版错题记录不自动迁移，避免把两套复习进度混在一起。
 
 ---
 
@@ -569,180 +437,93 @@ npx skills add https://github.com/jiangqiang1996/ai-agent-exam.git --all
 
 ```bash
 # 卸载指定技能（交互确认）
-npx skills remove exam-plan
+npx skills remove -s exam-plan
 
 # 指定技能 + 跳过确认
 npx skills remove -s exam-plan -y
 
 # 只从指定宿主移除
-npx skills remove -s exam-plan -a opencode -y
+npx skills remove -s exam-plan -a claude-code
 
 # 卸载全局安装的技能
-npx skills remove -s exam-plan -g -y
+npx skills remove -s exam-plan -g
 
 # 卸载全部技能
-npx skills remove --all
+npx skills remove --all -y
 ```
-
-> `remove` 会删掉技能目录并清空 `skills-lock.json` 中的对应条目（锁文件本身保留）。
-> 手工删除技能目录同样有效，但锁文件条目会残留，建议优先用 `remove`。
 
 ---
 
 ## 命令速查
 
-| 目的 | 命令 |
-|---|---|
-| 查看仓库里有哪些技能 | `npx skills add <repo> --list` |
-| 安装（交互选择） | `npx skills add <repo>` |
-| 安装（指定技能 + 宿主） | `npx skills add <repo> --skill exam-plan -a opencode` |
-| 全局安装全部 | `npx skills add <repo> --skill '*' -g -a '*'` |
-| 查看已安装 | `npx skills list` |
-| 更新 | `npx skills update` |
-| 更新指定技能 | `npx skills update exam-plan` |
-| 卸载 | `npx skills remove -s exam-plan -y` |
-| 临时用一次（不安装） | `npx skills use <repo>@exam-plan` |
+### 规划与档案
 
-> 本仓库地址：`https://github.com/jiangqiang1996/ai-agent-exam.git`
-> 如果你使用 Gitee 镜像，把地址替换为对应仓库地址即可。
+```bash
+node skills/exam-plan/scripts/profile.mjs show
+node skills/exam-plan/scripts/profile.mjs set --name "张三" --exam "guokao" --region 广东 --identity working --target-date 2026-11-29 --daily-minutes 120
+node skills/exam-plan/scripts/profile.mjs plan --file plan.md
+node skills/exam-plan/scripts/profile.mjs reset --yes
+```
+
+### 题库与刷题
+
+```bash
+node skills/exam-practice/scripts/practice.mjs import --file questions.md --subject "行测"
+node skills/exam-practice/scripts/practice.mjs list --module "资料分析" --status new --limit 20
+node skills/exam-practice/scripts/practice.mjs plan --days 30 --daily-minutes 45 --weak "数量关系"
+node skills/exam-practice/scripts/practice.mjs today
+node skills/exam-practice/scripts/practice.mjs record --id "q_..." --answer "B"
+node skills/exam-practice/scripts/practice.mjs paper --subject 行测 --modules "资料分析:20,判断推理:35" --minutes 120
+node skills/exam-practice/scripts/practice.mjs stats
+```
+
+### 错题本
+
+```bash
+node skills/exam-practice/scripts/practice.mjs error-add --topic "法考 刑法" --question "因果关系判断" --reason "依据记错"
+node skills/exam-practice/scripts/practice.mjs error-list --status active
+node skills/exam-practice/scripts/practice.mjs error-due
+node skills/exam-practice/scripts/practice.mjs error-done --id "<错题 id>"
+node skills/exam-practice/scripts/practice.mjs error-mastered --id "<错题 id>"
+node skills/exam-practice/scripts/practice.mjs error-archive --id "<错题 id>"
+```
+
+### 判分
+
+```bash
+node skills/exam-grade/scripts/grade.mjs --type objective --correct "B" --user "C"
+node skills/exam-grade/scripts/grade.mjs batch --file answers.json
+node skills/exam-grade/scripts/grade.mjs --type subjective
+```
+
+### 导出
+
+```bash
+node skills/exam-export/scripts/export-markdown.mjs --title "今日复盘" --content "## 今日复盘\n\n- ..."
+node skills/exam-export/scripts/convert-md-to-html.mjs --input output/今日复盘.md
+node skills/exam-export/scripts/inline-html.mjs --input output/今日复盘.html
+```
 
 ---
 
-## 使用示例
+## 数据与隐私
 
-### 学情诊断与计划
+| 路径 | 内容 |
+|---|---|
+| `data/profile.json` | 学习档案：考试、地区、身份、日期、每日时长、目标、计划 |
+| `data/practice/bank.json` | 题库 |
+| `data/practice/progress.json` | 题库作答进度与回刷状态 |
+| `data/practice/plan.json` | 每日刷题计划 |
+| `data/practice/errors.json` | 独立错题本 |
+| `data/practice/paper.json` | 最近一次模考卷 |
+| `data/practice/imports/` | 从 PDF/Word/图片转写出的标准题面 |
+| `data/practice/assets/` | 题目图片 |
+| `output/` | 导出的 Markdown、HTML、单文件 |
 
-> 我是河南在职考生，准备省考，每天 1 小时，行测现在 55 分左右，申论没系统学过，帮我排一个 4 个月计划。
-
-代理会先确认地区、身份、岗位方向、薄弱模块和目标，再给诊断、阶段计划和每周任务。
-
-> 我是河南在职考生，准备一级建造师（建筑），每天 2 小时，实务零基础，帮我排一个 4 个月计划。
-
-代理会先确认报考条件、科目组合、每天可用时间和基础，再给诊断、阶段计划和每周任务。
-
-> 我是应届生，准备国企秋招和事业单位，帮我看看先考哪个、怎么安排。
-
-代理会先比较岗位/考试时间、科目重叠度和硬条件，再给三档选择和计划。
-
-### 知识点总结
-
-> 帮我系统梳理资料分析的公式体系，先给知识框架，再给方法清单，最后来一道经典例题。
-
-代理会加载公考角色卡，按“读题—列式—速算—陷阱”整理，并给一道例题。
-
-> 帮我系统梳理法考刑法的犯罪构成，先给知识框架，再给方法清单，最后来一道经典案例。
-
-代理会加载法律角色卡，按“构成要件 → 法条 → 事实涵摄”整理，并给一道案例题。
-
-### 题目讲解
-
-> 这道申论题怎么答？要求概括材料中的问题。（附材料）
-
-代理会先确认题型、对象、范围和字数，再给评分点、作答结构和示范答案。
-
-> 这道 CPA 会计题为什么选 B？帮我讲一下。（附题目图片）
-
-代理先识别题面；如果图片不清晰或选项残缺，会先把识别结果发给你确认，确认后再讲知识点和解法。
-
-### 主观题批改
-
-> 这是我写的申论大作文，帮我按考试标准批改，指出立意、分论点和语言的问题。
-
-代理会给档位、区间分、得分点、失分点和一段改写示例。
-
-> 这是我写的软考高级论文，帮我按考试标准批改，指出项目背景、理论和实践结合的问题。
-
-代理会给档位、区间分、得分点、失分点和一段改写示例。
-
-### 错题复盘
-
-```bash
-# 记录一道错题
-node skills/exam-review/scripts/review.mjs add \
-  --topic "法考 刑法" \
-  --question "2025 法考客观题：因果关系判断" \
-  --correct "B" --mine "C" --reason "依据记错"
-
-# 查看今天该复习什么
-node skills/exam-review/scripts/review.mjs due
-
-# 查看统计
-node skills/exam-review/scripts/review.mjs stats
-```
-
-### 题库与每日刷题
-
-```bash
-# 1. 导入整理好的 Markdown 题库
-node skills/exam-question-bank/scripts/bank.mjs import \
-  --file "data/question-bank/imports/2025-软考中级.md" \
-  --subject "软考中级" --source "2025 下半年真题"
-
-# 2. 排 30 天计划，每天 45 分钟，进度管理加权
-node skills/exam-question-bank/scripts/bank.mjs plan \
-  --days 30 --daily-minutes 45 --weak "进度管理"
-
-# 3. 查看今天刷什么
-node skills/exam-question-bank/scripts/bank.mjs today
-
-# 4. 记录一道客观题
-node skills/exam-question-bank/scripts/bank.mjs record --id "q_..." --answer "B"
-
-# 5. 查看正确率和到期复习
-node skills/exam-question-bank/scripts/bank.mjs stats
-```
-
-### 学习档案
-
-```bash
-node skills/exam-profile/scripts/profile.mjs check --name "张三"
-node skills/exam-profile/scripts/profile.mjs create --name "张三" \
-  --exam ruankao --region 广东 --identity working \
-  --target-date 2027-05-23 --daily-minutes 120 --goal "软考高级 一次通过"
-node skills/exam-profile/scripts/profile.mjs stats --name "张三"
-```
-
-### 判题
-
-```bash
-node skills/exam-grade/scripts/grade.mjs --type objective --correct "ABD" --user "a,b,d"
-```
-
-### 导出复习资料
-
-```bash
-# 1. 先导出 Markdown
-node skills/exam-export/scripts/export-markdown.mjs \
-  --title "软考-项目管理总结" --input output/.tmp/note.md
-
-# 2. 再转 HTML（默认离线包）
-node skills/exam-export/scripts/convert-md-to-html.mjs \
-  --input output/软考-项目管理总结-2026-12-12-10-30-00Z.md
-
-# 3. 需要单文件时内联
-node skills/exam-export/scripts/inline-html.mjs \
-  --input output/软考-项目管理总结-2026-12-12-10-30-00Z.html
-```
-
-### 素材积累
-
-> 帮我整理基层治理主题的素材，按政策、案例、数据、观点各给我一条，标注来源，再示范怎么用进申论大作文分论点。
-
-代理会生成素材卡，说明适用题型和使用位置，并提醒你核实时效和版本。
-
-> 帮我整理工程安全主题的素材，按规范、事故案例、数据、观点各给我一条，标注来源，再示范怎么用进实务案例。
-
-代理会生成素材卡，说明适用题型和使用位置，并提醒你核实时效和版本。
-
-### 面试/实操模拟
-
-> 帮我模拟广东省考结构化面试，一道综合分析题，我答完你追问两个问题并点评。
-
-代理会按审题、内容、结构、表达、时间五维点评，并给下一次训练动作。
-
-> 帮我模拟高中语文教师资格面试，一道结构化题 + 一个试讲课题，我答完你追问并点评。
-
-代理会按审题、内容、结构、表达、专业规范、时间六维点评，并给下一次训练动作。
+- `data/` 和 `output/` 应加入 `.gitignore`。
+- 所有脚本只读写本地文件，不访问网络、不上传数据。
+- 不保存密码、身份证号、准考证号、手机号等敏感信息。
+- 删除题库、错题、档案前必须由用户确认。
 
 ---
 
@@ -751,52 +532,43 @@ node skills/exam-export/scripts/inline-html.mjs \
 ```text
 .
 ├─ skills/                     # 用户真正需要的全部内容
-│  ├─ exam-plan/               # 学情诊断、考试选择、计划与调整
+│  ├─ exam-plan/               # 规划与档案
 │  │  ├─ SKILL.md
-│  │  └─ references/           # 诊断表、考试目录、公考/事业单位/国企专项、计划模板、调整规则、流程、资料、4 张经验卡
-│  ├─ exam-tutor/              # 考点精讲
-│  │  ├─ SKILL.md
-│  │  └─ references/           # 路由、知识地图、考试语境、输出规范、11 张角色卡
-│  ├─ exam-explain/            # 题目精讲
-│  │  ├─ SKILL.md
-│  │  └─ references/           # 题面契约、分考试类型讲解手册
-│  ├─ exam-grade/              # 判分与批改
-│  │  ├─ SKILL.md
-│  │  ├─ references/           # 客观题、主观题、批改话术
-│  │  ├─ scripts/grade.mjs
-│  │  └─ tests/
-│  ├─ exam-review/             # 复盘与错题管理
-│  │  ├─ SKILL.md
-│  │  ├─ references/           # 错题本、模考复盘、复盘周期
-│  │  ├─ scripts/review.mjs
-│  │  └─ tests/
-│  ├─ exam-question-bank/      # 题库构建与每日刷题
-│  │  ├─ SKILL.md
-│  │  ├─ references/           # 导入格式、排程规则、数据结构
-│  │  ├─ scripts/bank.mjs
-│  │  └─ tests/
-│  ├─ exam-material/           # 主观题、论文与面试素材
-│  │  ├─ SKILL.md
-│  │  └─ references/           # 素材卡、主题库、用法、来源
-│  ├─ exam-interview/          # 面试、口试与实操训练
-│  │  ├─ SKILL.md
-│  │  └─ references/           # 题型、模拟、评分、无领导
-│  ├─ exam-profile/            # 学习档案
-│  │  ├─ SKILL.md
-│  │  ├─ references/schema.md
+│  │  ├─ references/           # 诊断、考试目录、公考/国企专项、计划模板、调整、流程、资料、档案结构、4 张经验卡
 │  │  ├─ scripts/profile.mjs
 │  │  └─ tests/
-│  └─ exam-export/             # 学习资料导出
+│  ├─ exam-learn/              # 学与讲
+│  │  ├─ SKILL.md
+│  │  └─ references/           # 路由、知识地图、考试语境、科目手册、题面契约、输出规范、11 张角色卡
+│  ├─ exam-practice/           # 练习与复盘
+│  │  ├─ SKILL.md
+│  │  ├─ references/           # 导入格式、排程、数据结构、错题本、模考复盘、复盘周期
+│  │  ├─ scripts/practice.mjs
+│  │  └─ tests/
+│  ├─ exam-grade/              # 判分与批改
+│  │  ├─ SKILL.md
+│  │  ├─ references/
+│  │  ├─ scripts/grade.mjs
+│  │  └─ tests/
+│  ├─ exam-material/           # 素材
+│  │  ├─ SKILL.md
+│  │  └─ references/
+│  ├─ exam-interview/          # 面试与实操
+│  │  ├─ SKILL.md
+│  │  └─ references/
+│  └─ exam-export/             # 资料导出
 │     ├─ SKILL.md
-│     ├─ references/           # Markdown、HTML、内联、扩展语法
+│     ├─ references/
 │     ├─ scripts/              # 三个入口脚本 + vendor 渲染器/运行时
 │     └─ tests/
 ├─ tools/                      # 仓库内部开发工具，不随技能运行
 │  ├─ build-vendor.mjs         # 重新打包渲染器与运行时库
-│  ├─ validate.mjs             # 技能规范 / 自包含校验
+│  ├─ validate.mjs             # 技能规范 / 自包含 / 功能结构校验
 │  ├─ run-tests.mjs
-│  └─ src/                     # 渲染器可读源码
+│  ├─ src/                     # 渲染器可读源码
+│  └─ tests/                   # 仓库级端到端测试
 ├─ docs/images/                # README 支持作者图片
+├─ .claude-plugin/plugin.json  # Claude 插件清单（技能列表与版本）
 ├─ .github/workflows/          # 自动校验、打 tag、发 release
 ├─ AGENTS.md                   # 仓库开发规范
 ├─ LICENSE                     # AGPL-3.0-only
@@ -813,10 +585,18 @@ node skills/exam-export/scripts/inline-html.mjs \
 ```bash
 npm install          # 安装仓库开发依赖（仅维护者需要）
 npm run build:vendor # 重新打包 HTML 渲染器与运行时库
-npm run validate     # 校验技能结构、frontmatter、自包含与脚本语法
+npm run validate     # 校验技能结构、frontmatter、功能章节、自包含与脚本语法
 npm test             # 运行技能内测试
 npm run check        # validate + test（提交前必跑）
 ```
+
+校验会额外检查：
+
+- 每个技能必须有 `## 角色`、`## 核心原则`、`## 何时使用`、`## 何时不使用`、`## 执行流程`、`## 输出格式`、`## 安全边界`、`## 完成标准`。
+- `description` 不超过 800 字符，必须同时说明“做什么”和“什么时候用”。
+- 不允许出现已合并/删除的旧技能名。
+- README 必须列出全部技能，且不能残留旧技能名。
+- `SKILL.md` 不超过 500 行。
 
 `exam-export` 的 `scripts/vendor/` 是构建产物，已提交到仓库，普通用户不需要安装依赖。
 
@@ -834,7 +614,7 @@ npm run check        # validate + test（提交前必跑）
 | `feat/<issue>-<slug>` | 新功能 | 合并后删除 |
 | `fix/<issue>-<slug>` | 缺陷修复 | 合并后删除 |
 | `docs/<slug>` | 文档 | 合并后删除 |
-| `refactor/<slug>` | 重构（不改变行为） | 合并后删除 |
+| `refactor/<slug>` | 重构 | 合并后删除 |
 | `test/<slug>` | 测试补充 | 合并后删除 |
 | `chore/<slug>` | 构建、依赖、工具链 | 合并后删除 |
 | `hotfix/<slug>` | 线上严重问题，从主干拉出 | 合并后删除 |
@@ -850,7 +630,7 @@ npm run check        # validate + test（提交前必跑）
 ```
 
 - type：`feat` `fix` `docs` `refactor` `test` `chore` `perf` `build` `ci`
-- scope：模块名，如 `plan` `tutor` `explain` `grade` `review` `question-bank` `export` `release`
+- scope：模块名，如 `plan` `learn` `practice` `grade` `material` `interview` `export` `release`
 - 一个提交只做一件事；禁止 `update`、`fix bug` 之类无意义信息
 - 第三方贡献必须签名：`git commit -s`（DCO）
 

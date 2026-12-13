@@ -1,10 +1,10 @@
 ---
 name: exam-export
-description: 导出全考试学习资料：把考点总结、行测/申论/综应笔记、题目讲解、案例分析、论文、学习计划、错题复盘保存为 Markdown，再把 Markdown 转成带公式、流程图、数据图表、SVG、Canvas、思维导图、自动目录、答案折叠和涂鸦板的离线 HTML，需要时内联成单文件。覆盖公务员、事业单位、国企与各类职业资格考试。用户说“导出成 markdown”“保存为 md”“导出成 html”“做成网页”“要带公式和图表”“把这个 HTML 变成单文件”“生成离线版”时使用。Use to export study notes as Markdown, render them into an offline HTML bundle, and inline all resources into a single portable HTML file.
+description: 学习资料导出：把考点总结、题目讲解、学习计划、复盘、论文等保存为 Markdown，再转成带公式、图表、SVG、Canvas、思维导图、目录、答案折叠和涂鸦板的离线 HTML，按需内联为单文件。覆盖公务员、事业单位、国企与各类职业资格考试。用户说“导出成 markdown”“保存为 md”“导出成 html”“做成网页”“要带公式和图表”“把这个 HTML 变成单文件”“生成离线版”时使用。Use to export study notes as Markdown, render them into an offline HTML bundle, and inline all resources into a single portable HTML file.
 compatibility: 需要 Node.js 20+；Markdown 导出只用 Node 标准库；HTML 渲染器、内联器与离线运行时库已随技能打包，无需 npm install；CDN 模式查看时需要联网，内联远程资源时需要网络
 metadata:
   author: ai-agent-exam
-  version: 2.0.0
+  version: 3.0.0
   exam-group: 导出
 ---
 
@@ -45,7 +45,9 @@ Markdown 是唯一真源：先有 `.md`，再转 HTML，最后按需内联。不
 - 用户没有 `.md` 源文件却要求 HTML → 先整理内容并导出 Markdown。
 - 用户要求编辑 HTML 内容 → 改 `.md` 后重新转换，不直接改 HTML。
 
-## 选择导出形态
+## 执行流程
+
+### 选择导出形态
 
 | 用户需求 | 选择 | 产物 |
 |---|---|---|
@@ -56,7 +58,7 @@ Markdown 是唯一真源：先有 `.md`，再转 HTML，最后按需内联。不
 
 不确定时默认 Markdown；用户明确要网页或交互效果时再转 HTML。
 
-## 流程一：导出 Markdown
+### 流程一：导出 Markdown
 
 脚本路径相对本技能目录；`--root` 是工作目录（默认运行命令时的工作目录），`--input`、`--out` 都相对它。实际运行时使用技能目录中 `scripts/` 的实际路径，并把 `--root` 指向用户工作目录，避免把 `output/` 写进技能安装目录。
 
@@ -131,7 +133,7 @@ Get-Content note.md -Raw | node scripts/export-markdown.mjs --title "学习笔�
 
 详细说明见 `references/markdown.md`。
 
-## 流程二：导出 HTML
+### 流程二：导出 HTML
 
 ### 前置条件
 
@@ -175,7 +177,7 @@ node scripts/convert-md-to-html.mjs --input output/学习笔记.md
 
 详细说明见 `references/html.md`。
 
-## 流程三：内联为单文件
+### 流程三：内联为单文件
 
 ### 1. 确定目标 HTML
 
@@ -286,7 +288,7 @@ D. 选项四
 
 任何一项失败都会终止转换，不产生半成品文件。可用 `--no-remote-check` 跳过远程检查。
 
-## 输出与命名
+## 输出格式
 
 - 默认输出目录：当前工作目录的 `output/`。
 - 文件名：`<标题>-<UTC 时间戳>`，例如 `output/软考-进度管理总结-2026-12-12-10-30-00Z.md`。

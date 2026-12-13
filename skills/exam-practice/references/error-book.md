@@ -4,14 +4,14 @@
 
 | 字段 | 说明 | 示例 |
 |---|---|---|
-| topic | 科目/模块 | `CPA 会计`、`法考 刑法`、`软考 进度管理` |
-| question | 题干摘要 | `长期股权投资权益法下其他综合收益变动` |
-| source | 来源 | `2025 CPA 会计真题` |
-| correct | 正确答案/结论 | `借记长期股权投资——其他综合收益` |
-| mine | 用户答案 | `借记其他综合收益` |
-| reason | 错因 | `依据记错` |
-| note | 关键提醒 | `先判断是否属于其他综合收益` |
-| nextReviewAt | 下次复习日期 | 脚本自动计算 |
+| `topic` | 科目/模块 | `CPA 会计`、`法考 刑法`、`软考 进度管理` |
+| `question` | 题干摘要 | `长期股权投资权益法下其他综合收益变动` |
+| `source` | 来源 | `2025 CPA 会计真题` |
+| `correctAnswer` | 正确答案/结论 | `借记长期股权投资——其他综合收益` |
+| `myAnswer` | 用户答案 | `借记其他综合收益` |
+| `reason` | 错因 | `依据记错` |
+| `note` | 关键提醒 | `先判断是否属于其他综合收益` |
+| `nextReviewAt` | 下次复习日期 | 脚本自动计算 |
 
 ## 2. 错因分类
 
@@ -56,7 +56,20 @@
 - 新错因（如果有）。
 - 下次复习日期。
 
-脚本自动按 1、3、7、14、30、60 天推进；不要手动改日期，除非补录历史。
+脚本自动按 1、3、7、14、30、60 天推进；不要手动改日期，除非补录历史。题库题和错题本共用这条时间线，`today` 会合并两者。
+
+常用命令：
+
+```bash
+node scripts/practice.mjs error-add --topic "CPA 会计" --question "题干摘要" --reason "依据记错"
+node scripts/practice.mjs error-list --status active
+node scripts/practice.mjs error-due
+node scripts/practice.mjs error-done --id "<错题 id>" --note "遮住答案重做，能写出依据"
+node scripts/practice.mjs error-mastered --id "<错题 id>"
+node scripts/practice.mjs error-archive --id "<错题 id>"
+```
+
+数据只写入 `data/practice/errors.json`。
 
 ## 5. 清理规则
 

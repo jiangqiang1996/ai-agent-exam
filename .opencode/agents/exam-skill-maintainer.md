@@ -130,15 +130,17 @@ npm run check
 
 - [ ] 目录名 == frontmatter `name`，匹配 `^exam-[a-z0-9]+(-[a-z0-9]+)*$`
 - [ ] frontmatter 只用 `name` / `description` / `compatibility` / `metadata`（author、version、exam-group）
-- [ ] `description` 含用户真实触发词，能独立支撑技能召回
+- [ ] `description` 含用户真实触发词，能独立支撑技能召回；不超过 800 字符
 - [ ] `compatibility` 与真实依赖一致（Node 版本、脚本、外部命令）
+- [ ] 必备章节齐全：角色、核心原则、何时使用、何时不使用、执行流程、输出格式、安全边界、完成标准
 - [ ] `SKILL.md` ≤ 500 行，长内容已拆 `references/`
 - [ ] 所有 `references/`、`scripts/` 相对引用都存在
-- [ ] 无其它技能名、无宿主专属表述、无旧插件工具名
+- [ ] 无其它技能名、无已合并/删除的旧技能名、无宿主专属表述、无旧插件工具名
 - [ ] 所有非 vendor `.mjs` 通过 `node --check`
 - [ ] 运行时不要求 `npm install`
 - [ ] 导出默认写 `output/`，档案默认写 `data/`，密码/令牌只走环境变量
 - [ ] 新增第三方依赖已在 NOTICE 登记来源与许可证
+- [ ] README 已列出全部技能且没有旧技能名残留
 
 ## 输出格式
 

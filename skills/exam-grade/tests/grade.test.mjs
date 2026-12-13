@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -37,4 +40,37 @@ test("subjective grading returns a rubric instruction", () => {
   assert.equal(result.ok, true);
   assert.equal(result.type, "subjective");
   assert.match(result.message, /评分维度/);
+});
+
+test("batch grading reads a JSON file and reports accuracy", () => {
+  const dir = mkdtempSync(join(tmpdir(), "exam-grade-"));
+  try {
+    const file = join(dir, "answers.json");
+    writeFileSync(file, JSON.stringify([
+      { id: "1", correct: "B", user: "b" },
+      { id: "2", correct: "ABD", user: "AB" },
+      { id: "3", correct: "C", user: "C" },
+    ]), "utf8");
+    const result = run(["batch", "--file", file]);
+    assert.equal(result.ok, true);
+    assert.equal(result.total, 3);
+    assert.equal(result.correctCount, 2);
+    assert.equal(result.wrongCount, 1);
+    assert.equal(result.accuracy, 66.7);
+    assert.equal(result.results[1].correct, false);
+    assert.equal(result.results[1].correctAnswer, "ABD");
+    assert.equal(result.results[1].userAnswer, "AB");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("batch grading rejects an empty or malformed list", () => {
+  const empty = run(["batch", "--content", "[]"]);
+  assert.equal(empty.ok, false);
+  assert.match(empty.error, /非空数组/);
+
+  const malformed = run(["batch", "--content", "[{\"id\":\"1\"}]"]);
+  assert.equal(malformed.ok, false);
+  assert.match(malformed.error, /无法判分/);
 });

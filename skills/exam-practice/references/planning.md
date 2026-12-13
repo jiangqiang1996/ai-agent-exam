@@ -77,7 +77,7 @@
 复习比例可以调整：
 
 ```bash
-node scripts/bank.mjs plan --daily-minutes 45 --review-ratio 0.4
+node scripts/practice.mjs plan --daily-minutes 45 --review-ratio 0.4
 ```
 
 正确率低、错题多时提高复习比例；冲刺期、新题多时降低复习比例，但不建议低于 0.15。
@@ -93,7 +93,7 @@ node scripts/bank.mjs plan --daily-minutes 45 --review-ratio 0.4
 `--weak` 里的模块权重变为 2：
 
 ```bash
-node scripts/bank.mjs plan --weak "会计,税法"
+node scripts/practice.mjs plan --weak "会计,税法"
 ```
 
 效果：
@@ -119,7 +119,7 @@ node scripts/bank.mjs plan --weak "会计,税法"
    - 某道题放不下时跳过，尝试下一个模块；所有模块都放不下时结束当天。
    - 当天一题都放不下时，至少放 1 道最短的题，避免空计划。
 5. 题库刷完或达到计划天数时停止。
-6. 写入 `data/question-bank/plan.json`，返回 7 天预览和未排入题数。
+6. 写入 `data/practice/plan.json`，返回 7 天预览和未排入题数。
 
 预览里的 `minutes` 只统计新题预计用时，不含动态复习；当天实际总时长以 `--daily-minutes` 为准。
 
@@ -129,9 +129,10 @@ node scripts/bank.mjs plan --weak "会计,税法"
 
 `today` 的顺序固定为：
 
-1. **到期复习**：`nextReviewAt` 小于等于今天的题，按原定复习日期从早到晚。
-2. **补做**：计划里今天之前、但还没做过的题，按原计划日期从早到晚。
-3. **今日新题**：计划里今天的题。
+1. **错题本到期**：`errors.json` 中 `status=active` 且 `nextReviewAt` 小于等于今天的记录，按原定复习日期从早到晚。
+2. **题库到期复习**：`progress.json` 中 `nextReviewAt` 小于等于今天的题，按原定复习日期从早到晚。
+3. **补做**：计划里今天之前、但还没做过的题，按原计划日期从早到晚。
+4. **今日新题**：计划里今天的题。
 
 选择时按当天预算累加：
 
@@ -142,7 +143,7 @@ node scripts/bank.mjs plan --weak "会计,税法"
 用户临时只有 10 分钟时：
 
 ```bash
-node scripts/bank.mjs today --minutes 10
+node scripts/practice.mjs today --minutes 10
 ```
 
 脚本会尽量只返回能在这 10 分钟里完成的任务；如果当天只有一道超预算的题，会保留这道题并如实显示预计用时。
@@ -150,11 +151,12 @@ node scripts/bank.mjs today --minutes 10
 ## 六、回刷间隔
 
 - 答错：次日回刷。
-- 连续答对：3、7、14、30 天。
-- 连续 5 次答对：标记已掌握。
+- 连续答对：3、7、14、30、60 天。
+- 连续 6 次答对：标记已掌握。
 - 答错重置连续答对次数，不删除历史。
 - 同一天同一题只记录一次。
-- 题库内最长 30 天；需要 60 天长期复习时用错题本，不混用两套进度。
+- 题库题和错题本共用这条时间线，`today` 会合并两者；不要另建一套进度。
+- 错题本的单次复习预计 3 分钟，题库题按模块或 `minutes` 字段估算。
 
 ## 七、周调整
 

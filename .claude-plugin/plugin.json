@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "ai-agent-exam",
-  "version": "1.1.0",
-  "description": "全考试学习辅导 Agent Skills 合集：覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，提供学情规划、选岗、考点精讲、题库构建、题目讲解、判分批改、复盘错题、申论素材、面试训练、学习档案与资料导出。",
+  "version": "3.0.0",
+  "description": "全考试学习辅导 Agent Skills 合集：覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，按功能提供规划与档案、学与讲、练习与复盘、判分、素材、面试与实操、资料导出。",
   "author": {
     "name": "jiangqiang"
   },
@@ -31,14 +31,11 @@
   ],
   "skills": [
     "./skills/exam-plan",
-    "./skills/exam-tutor",
-    "./skills/exam-explain",
+    "./skills/exam-learn",
+    "./skills/exam-practice",
     "./skills/exam-grade",
-    "./skills/exam-review",
-    "./skills/exam-question-bank",
     "./skills/exam-material",
     "./skills/exam-interview",
-    "./skills/exam-profile",
     "./skills/exam-export"
   ]
 }

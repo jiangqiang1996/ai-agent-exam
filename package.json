@@ -1,9 +1,9 @@
 {
   "name": "ai-agent-exam",
-  "version": "1.1.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "全考试学习辅导 Agent Skills 合集：覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，提供规划、选岗、精讲、题库、讲题、判分、复盘、申论素材、面试、档案与导出。可通过 npx skills add 安装到任意支持 Agent Skills 规范的 AI 代理。",
+  "description": "全考试学习辅导 Agent Skills 合集：覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，按功能提供规划与档案、学与讲、练习与复盘、判分、素材、面试与实操、资料导出。可通过 npx skills add 安装到任意支持 Agent Skills 规范的 AI 代理。",
   "license": "AGPL-3.0-only",
   "keywords": [
     "agent-skills",

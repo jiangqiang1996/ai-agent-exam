@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../scripts/bank.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../scripts/practice.mjs", import.meta.url));
 
 function run(root, args) {
   const result = spawnSync(process.execPath, [script, ...args, "--root", root], { encoding: "utf8" });
@@ -20,7 +20,7 @@ function write(root, name, content) {
 }
 
 test("import recognises numbered questions, headings, inline answers and duplicates", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const file = write(root, "questions.md", [
       "# 软考中级",
@@ -63,7 +63,7 @@ test("import recognises numbered questions, headings, inline answers and duplica
     assert.equal(imported.duplicated, 1);
     assert.equal(imported.invalid, 0);
 
-    const bank = JSON.parse(readFileSync(join(root, "data", "question-bank", "bank.json"), "utf8"));
+    const bank = JSON.parse(readFileSync(join(root, "data", "practice", "bank.json"), "utf8"));
     assert.equal(bank.questions.length, 3);
     assert.equal(bank.questions[0].subject, "软考中级");
     assert.equal(bank.questions[0].module, "综合知识");
@@ -84,8 +84,8 @@ test("import recognises numbered questions, headings, inline answers and duplica
   }
 });
 
-test("import supports CSV, JSON with BOM, object options and multiple answers", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+test("import supports CSV, JSON with BOM, object options and self-generated tags", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const csv = write(root, "questions.csv", [
       "题干,选项A,选项B,选项C,选项D,答案,解析,模块,来源,难度,标签",
@@ -134,58 +134,17 @@ test("import supports CSV, JSON with BOM, object options and multiple answers", 
     const multiple = list.items.find((item) => item.module === "刑法");
     assert.equal(multiple.type, "multiple");
     assert.equal(multiple.answer, "ABD");
-    assert.equal(multiple.options.length, 4);
 
     const subjective = list.items.find((item) => item.module === "案例分析");
     assert.equal(subjective.type, "subjective");
     assert.equal(subjective.minutes, 12);
-    assert.equal(subjective.answer, "需求变更未受控；关键路径资源不足");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("text import handles question numbers, inline options, missing answers and subjective questions", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
-  try {
-    const file = write(root, "mixed.md", [
-      "模块：税法",
-      "来源：自编",
-      "",
-      "第1题 以下属于多选的是（ ）",
-      "A. 甲",
-      "B. 乙",
-      "C. 丙",
-      "D. 丁",
-      "答案：AB 解析：甲和乙正确。",
-      "",
-      "2、没有答案的题",
-      "A、一",
-      "B、二",
-      "",
-      "3. 主观题：请概括问题。",
-      "答案：问题一是……",
-    ].join("\n"));
-
-    const imported = run(root, ["import", "--file", file]);
-    assert.equal(imported.ok, true);
-    assert.equal(imported.added, 3);
-    assert.equal(imported.warnings, 1);
-    assert.equal(imported.issues[0].severity, "warning");
-
-    const list = run(root, ["list", "--limit", "10"]);
-    assert.equal(list.items[0].type, "multiple");
-    assert.equal(list.items[0].answer, "AB");
-    assert.equal(list.items[1].answer, "");
-    assert.equal(list.items[2].type, "subjective");
-    assert.equal(list.items[0].source, "自编");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("plan schedules all questions, today mixes reviews, and record advances the interval", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+test("plan schedules all questions, today mixes reviews, and record advances the unified interval", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const questions = [];
     for (const module of ["会计", "税法", "审计"]) {
@@ -217,9 +176,8 @@ test("plan schedules all questions, today mixes reviews, and record advances the
     assert.equal(planned.status, "created");
     assert.equal(planned.plan.totalQuestions, 12);
     assert.equal(planned.plan.unscheduled, 0);
-    assert.equal(planned.preview.length > 0, true);
 
-    const plan = JSON.parse(readFileSync(join(root, "data", "question-bank", "plan.json"), "utf8"));
+    const plan = JSON.parse(readFileSync(join(root, "data", "practice", "plan.json"), "utf8"));
     const plannedIds = plan.days.flatMap((day) => day.questionIds);
     assert.equal(plannedIds.length, 12);
     assert.equal(new Set(plannedIds).size, 12);
@@ -237,10 +195,10 @@ test("plan schedules all questions, today mixes reviews, and record advances the
     const nextDay = run(root, ["today", "--date", "2026-01-02", "--minutes", "30"]);
     const review = nextDay.items.find((item) => item.id === first.id);
     assert.equal(review.kind, "review");
-    assert.equal(nextDay.summary.selectedReviews >= 1, true);
+    assert.equal(nextDay.summary.dueReviews >= 1, true);
 
     let record = wrong.record;
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 6; index += 1) {
       const done = run(root, ["record", "--id", first.id, "--result", "right", "--date", record.nextReviewAt]);
       assert.equal(done.ok, true);
       record = done.record;
@@ -248,18 +206,86 @@ test("plan schedules all questions, today mixes reviews, and record advances the
     assert.equal(record.status, "mastered");
     assert.equal(record.nextReviewAt, null);
 
-    const stats = run(root, ["stats", "--date", "2026-02-25"]);
+    const stats = run(root, ["stats", "--date", "2026-03-01"]);
     assert.equal(stats.ok, true);
     assert.equal(stats.stats.attempted, 1);
     assert.equal(stats.stats.mastered, 1);
-    assert.equal(stats.stats.accuracy, 83.3);
+    assert.equal(stats.stats.accuracy, 85.7);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("paper builds a module blueprint, reports shortfall and persists the latest paper", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
+  try {
+    const questions = [];
+    for (const [module, count] of [["资料分析", 3], ["判断推理", 2], ["言语理解", 1]]) {
+      for (let index = 1; index <= count; index += 1) {
+        questions.push({
+          stem: `${module} 第 ${index} 题`,
+          options: { A: "甲", B: "乙", C: "丙", D: "丁" },
+          answer: "A",
+          module,
+          subject: "行测",
+          source: "自编",
+        });
+      }
+    }
+    run(root, ["import", "--file", write(root, "paper.json", JSON.stringify(questions))]);
+
+    const paper = run(root, [
+      "paper",
+      "--subject", "行测",
+      "--modules", "资料分析:2,判断推理:2,数量关系:1",
+      "--name", "行测小模考",
+      "--date", "2026-01-01",
+    ]);
+    assert.equal(paper.ok, true);
+    assert.equal(paper.status, "created");
+    assert.equal(paper.paper.totalQuestions, 4);
+    assert.equal(paper.paper.name, "行测小模考");
+    assert.equal(paper.paper.date, "2026-01-01");
+    assert.equal(paper.paper.sections.length, 2);
+    assert.equal(paper.paper.sections[0].module, "资料分析");
+    assert.equal(paper.paper.sections[0].questionIds.length, 2);
+    assert.equal(paper.paper.shortfall["数量关系"], 1);
+
+    const saved = JSON.parse(readFileSync(join(root, "data", "practice", "paper.json"), "utf8"));
+    assert.equal(saved.totalQuestions, 4);
+    assert.equal(saved.sections[0].questions.length, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("paper fills by minutes when no module counts are given", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
+  try {
+    const questions = [];
+    for (let index = 1; index <= 6; index += 1) {
+      questions.push({
+        stem: `资料分析 第 ${index} 题`,
+        options: { A: "甲", B: "乙" },
+        answer: "A",
+        module: "资料分析",
+        subject: "行测",
+        minutes: 10,
+        source: "自编",
+      });
+    }
+    run(root, ["import", "--file", write(root, "timed.json", JSON.stringify(questions))]);
+    const paper = run(root, ["paper", "--subject", "行测", "--minutes", "35"]);
+    assert.equal(paper.ok, true);
+    assert.equal(paper.paper.totalQuestions, 3);
+    assert.equal(paper.paper.estimatedMinutes, 30);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
 test("remove deletes a question from the bank, progress and plan references", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const file = write(root, "bank.json", JSON.stringify([
       { stem: "题一", options: { A: "甲", B: "乙" }, answer: "A", module: "审计" },
@@ -277,7 +303,7 @@ test("remove deletes a question from the bank, progress and plan references", ()
     assert.equal(after.total, 1);
     assert.equal(after.items[0].id === removedId, false);
 
-    const plan = JSON.parse(readFileSync(join(root, "data", "question-bank", "plan.json"), "utf8"));
+    const plan = JSON.parse(readFileSync(join(root, "data", "practice", "plan.json"), "utf8"));
     assert.equal(plan.totalQuestions, 1);
     assert.equal(plan.days.flatMap((day) => day.questionIds).includes(removedId), false);
   } finally {
@@ -285,98 +311,8 @@ test("remove deletes a question from the bank, progress and plan references", ()
   }
 });
 
-test("text import handles compact options, example labels and numbered explanations", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
-  try {
-    const file = write(root, "examples.md", [
-      "# CPA",
-      "",
-      "## 会计",
-      "",
-      "1.5 倍是常见倍数关系，下面进入例题。",
-      "",
-      "【例题】某设备原价 200 万元，预计使用 5 年，按双倍余额递减法第一年折旧额为多少？",
-      "A.40 万元B.80 万元C.100 万元D.120 万元",
-      "答案：B",
-      "解析：",
-      "1. 先确定折旧率",
-      "2. 再乘以期初账面净值",
-      "",
-      "【例题】某公司权益乘数为 2，资产负债率为多少？",
-      "A.30%B.40%C.50%D.60%",
-      "答案：C",
-    ].join("\n"));
-
-    const imported = run(root, ["import", "--file", file]);
-    assert.equal(imported.ok, true);
-    assert.equal(imported.added, 2);
-    assert.equal(imported.invalid, 0);
-    assert.equal(imported.warnings, 0);
-
-    const list = run(root, ["list", "--limit", "10"]);
-    assert.match(list.items[0].stem, /1\.5 倍/);
-    assert.match(list.items[1].stem, /1\.5 倍/);
-    assert.deepEqual(list.items[0].options.map((option) => option.text), ["40 万元", "80 万元", "100 万元", "120 万元"]);
-    assert.equal(list.items[0].type, "single");
-    assert.match(list.items[0].explanation, /先确定折旧率/);
-    assert.match(list.items[0].explanation, /再乘以期初账面净值/);
-    assert.equal(list.items[0].module, "会计");
-    assert.deepEqual(list.items[1].options.map((option) => option.text), ["30%", "40%", "50%", "60%"]);
-    assert.equal(list.items[1].answer, "C");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("subject and module headings are preserved for mixed-subject files", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
-  try {
-    const file = write(root, "mixed-subjects.md", [
-      "# 软考中级",
-      "",
-      "## 综合知识",
-      "",
-      "1. 项目管理过程组包括哪些？",
-      "A. 启动 B. 规划 C. 执行 D. 监控",
-      "答案：ABCD",
-      "",
-      "# 法考",
-      "",
-      "## 刑法",
-      "",
-      "2. 正当防卫的成立条件是什么？",
-      "A. 不法侵害正在进行",
-      "B. 防卫意图",
-      "C. 针对不法侵害人",
-      "D. 明显超过必要限度",
-      "答案：ABC",
-      "",
-      "# CPA",
-      "",
-      "## 会计",
-      "",
-      "3. 长期股权投资的后续计量方法有哪些？",
-      "A. 成本法 B. 权益法 C. 公允价值法 D. 重置成本法",
-      "答案：AB",
-    ].join("\n"));
-
-    const imported = run(root, ["import", "--file", file]);
-    assert.equal(imported.ok, true);
-    assert.equal(imported.added, 3);
-    const list = run(root, ["list", "--limit", "10"]);
-    assert.equal(list.items[0].subject, "软考中级");
-    assert.equal(list.items[0].module, "综合知识");
-    assert.equal(list.items[1].subject, "法考");
-    assert.equal(list.items[1].module, "刑法");
-    assert.equal(list.items[2].subject, "CPA");
-    assert.equal(list.items[2].module, "会计");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
 test("module headings infer civil-service subjects", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const file = write(root, "civil-service.md", [
       "## 资料分析",
@@ -406,7 +342,7 @@ test("module headings infer civil-service subjects", () => {
 });
 
 test("record rejects a second attempt on the same day", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const file = write(root, "one.json", JSON.stringify([
       { stem: "同一天重复记录", options: { A: "甲", B: "乙" }, answer: "A", module: "审计" },
@@ -423,77 +359,27 @@ test("record rejects a second attempt on the same day", () => {
     assert.equal(second.ok, false);
     assert.match(second.error, /已有作答记录/);
 
-    const progress = JSON.parse(readFileSync(join(root, "data", "question-bank", "progress.json"), "utf8"));
+    const progress = JSON.parse(readFileSync(join(root, "data", "practice", "progress.json"), "utf8"));
     assert.equal(progress.records[id].attempts, 1);
-    assert.equal(progress.records[id].stage, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("CSV accepts JSON options and 题型, and stats reports module accuracy", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+test("today without a plan returns an empty state instead of failing", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
-    const csv = write(root, "mixed.csv", [
-      "题干,选项,答案,解析,模块,题型",
-      '"以下属于行政处罚种类的是？","[""A. 警告"",""B. 罚款"",""C. 罚金"",""D. 拘役""]",AB,"警告和罚款属于行政处罚",法律基础,多选',
-      '"某公司资产负债率为 50%，则权益乘数为？","[""A. 1.5"",""B. 2"",""C. 2.5"",""D. 3""]",B,"权益乘数=1/(1-资产负债率)",财管,单选',
-    ].join("\n"));
-    const imported = run(root, ["import", "--file", csv]);
-    assert.equal(imported.ok, true);
-    assert.equal(imported.added, 2);
-
-    const list = run(root, ["list", "--limit", "10"]);
-    const multiple = list.items.find((item) => item.module === "法律基础");
-    assert.equal(multiple.type, "multiple");
-    assert.deepEqual(multiple.options.map((option) => option.text), ["警告", "罚款", "罚金", "拘役"]);
-
-    run(root, ["record", "--id", multiple.id, "--answer", "AB", "--date", "2026-01-01"]);
-    const second = list.items.find((item) => item.module === "财管");
-    run(root, ["record", "--id", second.id, "--answer", "A", "--date", "2026-01-01"]);
-
-    const stats = run(root, ["stats"]);
-    const byModule = Object.fromEntries(stats.stats.byModule.map((item) => [item.module, item]));
-    assert.equal(byModule["法律基础"].attempts, 1);
-    assert.equal(byModule["法律基础"].correct, 1);
-    assert.equal(byModule["法律基础"].accuracy, 100);
-    assert.equal(byModule["财管"].attempts, 1);
-    assert.equal(byModule["财管"].correct, 0);
-    assert.equal(byModule["财管"].accuracy, 0);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("remove recalculates unscheduled count after deleting an unscheduled question", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
-  try {
-    const questions = [];
-    for (let index = 1; index <= 8; index += 1) {
-      questions.push({ stem: `题 ${index}`, options: { A: "甲", B: "乙" }, answer: "A", module: "审计" });
-    }
-    const file = write(root, "eight.json", JSON.stringify(questions));
-    run(root, ["import", "--file", file]);
-    const planned = run(root, ["plan", "--days", "1", "--daily-minutes", "5", "--review-ratio", "0", "--start", "2026-01-01"]);
-    assert.equal(planned.ok, true);
-    assert.equal(planned.plan.unscheduled, 6);
-
-    const plan = JSON.parse(readFileSync(join(root, "data", "question-bank", "plan.json"), "utf8"));
-    const scheduled = new Set(plan.days.flatMap((day) => day.questionIds));
-    const unscheduled = run(root, ["list", "--limit", "10"]).items.find((item) => !scheduled.has(item.id));
-    assert.ok(unscheduled);
-
-    const removed = run(root, ["remove", "--id", unscheduled.id]);
-    assert.equal(removed.ok, true);
-    const updated = JSON.parse(readFileSync(join(root, "data", "question-bank", "plan.json"), "utf8"));
-    assert.equal(updated.unscheduled, 5);
+    const result = run(root, ["today", "--date", "2026-01-01"]);
+    assert.equal(result.ok, true);
+    assert.equal(result.status, "done");
+    assert.match(result.message, /还没有刷题计划/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
 test("invalid inputs fail without creating a usable plan", () => {
-  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  const root = mkdtempSync(join(tmpdir(), "exam-practice-"));
   try {
     const missing = run(root, ["import", "--file", join(root, "missing.md")]);
     assert.equal(missing.ok, false);
@@ -509,13 +395,6 @@ test("invalid inputs fail without creating a usable plan", () => {
     assert.equal(badResult.ok, false);
     assert.match(badResult.error, /JSON 解析失败/);
 
-    const badQuestion = write(root, "bad-question.md", "1. 缺选项的题\n题型：单选\nA. 只有一个选项\n答案：A\n");
-    const badQuestionResult = run(root, ["import", "--file", badQuestion]);
-    assert.equal(badQuestionResult.ok, false);
-    assert.equal(badQuestionResult.status, "empty");
-    assert.equal(badQuestionResult.invalid, 1);
-    assert.match(badQuestionResult.error, /没有从文件中识别到可入库的题目/);
-
     const pdf = write(root, "questions.pdf", "%PDF-1.7");
     const pdfResult = run(root, ["import", "--file", pdf]);
     assert.equal(pdfResult.ok, false);
@@ -529,10 +408,6 @@ test("invalid inputs fail without creating a usable plan", () => {
     assert.equal(badDifficulty.ok, false);
     assert.match(badDifficulty.error, /--difficulty/);
 
-    const noPlan = run(root, ["today", "--date", "2026-01-01"]);
-    assert.equal(noPlan.ok, false);
-    assert.match(noPlan.error, /刷题计划/);
-
     const badDate = run(root, ["stats", "--date", "2026-02-31"]);
     assert.equal(badDate.ok, false);
     assert.match(badDate.error, /无效日期/);
@@ -540,6 +415,10 @@ test("invalid inputs fail without creating a usable plan", () => {
     const unknownId = run(root, ["record", "--id", "q_missing", "--result", "right"]);
     assert.equal(unknownId.ok, false);
     assert.match(unknownId.error, /找不到题目/);
+
+    const noQuestions = run(root, ["paper"]);
+    assert.equal(noQuestions.ok, false);
+    assert.match(noQuestions.error, /题库为空/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

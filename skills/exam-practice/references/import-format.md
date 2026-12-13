@@ -45,7 +45,7 @@ D. 不需要干系人参与
 | 来源 | `来源：2025 真题` | 不写时为空 |
 | 难度 | `难度：1–5` | 不写时为 null |
 | 标签 | `标签：a,b` | 最多 10 个 |
-| 图片 | `图片：data/question-bank/assets/x.png` | 相对工作目录 |
+| 图片 | `图片：data/practice/assets/x.png` | 相对工作目录 |
 | 单题用时 | `用时：15` | 分钟；不写按模块默认值 |
 
 ### 公考/事业单位/国企示例
@@ -124,8 +124,8 @@ D. 5.6%
 ## 五、PDF/Word/图片转写
 
 1. 先提取文字或 OCR。
-2. 按标准 Markdown 整理，保存到 `data/question-bank/imports/<日期>-<文件名>.md`。
-3. 图片题把原图保存到 `data/question-bank/assets/`，题目里写相对路径。
+2. 按标准 Markdown 整理，保存到 `data/practice/imports/<日期>-<文件名>.md`。
+3. 图片题把原图保存到 `data/practice/assets/`，题目里写相对路径。
 4. 识别不确定的题目标注“待核对”，不要猜答案。
 5. 表格题保留行列关系；无法还原时先问用户。
 6. 加密、损坏、乱码文件直接说明无法读取。

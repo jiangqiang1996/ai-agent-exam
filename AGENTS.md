@@ -30,8 +30,23 @@ tools/                       # 仓库内部工具，不随技能分发
 .opencode/agents/            # 维护者代理，不随技能分发
   exam-skill-maintainer.md    # 技能与文档维护助手
 .github/workflows/           # 自动校验、tag、release
+.claude-plugin/plugin.json   # 插件清单，技能列表必须与 skills/ 同步
 docs/images/                 # README 支持作者图片
 ```
+
+### 当前技能清单（v3）
+
+| 技能 | 功能 |
+|---|---|
+| `exam-plan` | 目标定位、学情诊断、计划制定与调整、本地学习档案 |
+| `exam-learn` | 知识框架/题型方法（体系模式）与单题精讲（题目模式） |
+| `exam-practice` | 题库构建、每日刷题、模考组卷、错题本、间隔复习、复盘 |
+| `exam-grade` | 客观题单题/批量判分、主观题四维评分 |
+| `exam-material` | 申论/综应/论文/面试素材卡与使用训练 |
+| `exam-interview` | 结构化、无领导、试讲、口译、技能操作训练 |
+| `exam-export` | Markdown、离线 HTML、单文件导出 |
+
+新增技能前先确认现有技能是否已覆盖该功能；同类能力优先合并，不按“学习阶段”重复拆分。
 
 ## 硬性约束
 
@@ -47,6 +62,7 @@ docs/images/                 # README 支持作者图片
 6. **脚本可用**：所有 `.mjs` 必须通过 `node --check`；技能入口脚本只能 import `node:` 内置模块或技能内相对路径。
 7. **改动后必跑**：`npm run build:vendor && npm run check` 必须全绿。
 8. **一步到位**：直接改成最终形态，不保留旧写法、兼容别名、迁移分支或 TODO 占位。
+9. **一个技能一类问题**：同类能力只保留一个技能；同一类进度不得由两个技能分别维护，回刷规则必须统一。
 
 ## 技能规范
 
@@ -73,10 +89,25 @@ metadata:
 ---
 ```
 
-- `description` 是技能召回的**唯一依据**，必须包含用户会说的触发词。
+- `description` 是技能召回的**唯一依据**，必须包含用户会说的触发词；最多 800 字符，写清「做什么 + 什么时候用」。
 - `compatibility` 必须与实际依赖一致。
+- `metadata` 必须包含 `author`、`version`、`exam-group`；`exam-group` 只能是 `学习辅导` 或 `导出`。
 
 ### 正文结构
+
+`npm run validate` 会强制检查以下章节存在：
+
+```markdown
+## 角色
+## 核心原则
+## 何时使用
+## 何时不使用
+## 执行流程
+## 输出格式
+## 安全边界
+## 完成标准
+```
+
 
 推荐骨架：
 
