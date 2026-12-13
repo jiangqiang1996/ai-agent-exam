@@ -282,6 +282,14 @@ test("profile accepts known keys and custom Chinese exam names", () => {
     const updated = run(root, ["update", "--name", "自定义考生", "--exam", "huanping,zixun"]);
     assert.equal(updated.payload.ok, true);
     assert.deepEqual(updated.payload.profile.examTypes, ["huanping", "zixun"]);
+
+    const publicSector = run(root, [
+      "create",
+      "--name", "公考考生",
+      "--exam", "国考,事业单位,国企",
+    ]);
+    assert.equal(publicSector.payload.ok, true);
+    assert.deepEqual(publicSector.payload.profile.examTypes, ["guokao", "shiyedanwei", "guoqi"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

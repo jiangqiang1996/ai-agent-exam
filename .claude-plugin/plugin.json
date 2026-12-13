@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "ai-agent-exam",
-  "version": "1.0.0",
-  "description": "职业资格考试学习辅导 Agent Skills 合集：覆盖软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，提供学情规划、考点精讲、题库构建、题目讲解、判分批改、复盘错题、主观题素材、面试训练、学习档案与资料导出。",
+  "version": "1.1.0",
+  "description": "全考试学习辅导 Agent Skills 合集：覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，提供学情规划、选岗、考点精讲、题库构建、题目讲解、判分批改、复盘错题、申论素材、面试训练、学习档案与资料导出。",
   "author": {
     "name": "jiangqiang"
   },
@@ -11,6 +11,13 @@
   "keywords": [
     "agent-skills",
     "skills",
+    "civil-service-exam",
+    "guokao",
+    "shengkao",
+    "shiyedanwei",
+    "state-owned-enterprise",
+    "xingce",
+    "shenlun",
     "professional-exam",
     "certification-exam",
     "ruankao",

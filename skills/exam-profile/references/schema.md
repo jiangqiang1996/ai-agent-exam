@@ -56,6 +56,10 @@ data/
 
 ## 4. 考试类型 key
 
+### 公职与国企
+
+`guokao`（国考）、`shengkao`（省考）、`xuanzhao`（选调生）、`shiyedanwei`（事业单位）、`guoqi`（国企招聘）、`junduiwenzhi`（军队文职）、`yinhangzhaopin`（银行招聘）
+
 ### 计算机
 
 `ruankao`（软考）、`ncre`（计算机等级）、`tongxin`（通信工程师）、`vendor-cert`（厂商认证）

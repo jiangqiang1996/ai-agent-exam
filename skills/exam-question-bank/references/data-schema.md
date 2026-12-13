@@ -69,8 +69,8 @@ data/
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `id` | string | `q_` + 指纹前 12 位，导入后稳定不变 |
-| `subject` | string | `软考中级`、`法考客观题`、`CPA 会计`、`教资科目二` 等；推断不出时为空 |
-| `module` | string | `进度管理`、`刑法`、`长期股权投资` 等；无法识别时为“未分类” |
+| `subject` | string | `行测`、`申论`、`公基`、`综应`、`职测`、`国企`、`软考中级`、`法考客观题`、`CPA 会计`、`教资科目二` 等；推断不出时为空 |
+| `module` | string | `资料分析`、`判断推理`、`进度管理`、`刑法`、`长期股权投资` 等；无法识别时为“未分类” |
 | `type` | string | `single`、`multiple`、`subjective` |
 | `stem` | string | 题干，不含选项 |
 | `options` | array | `{ label, text }`，按 A–H 排序 |
@@ -173,10 +173,10 @@ data/
 脚本路径相对本技能目录；`--root` 指定数据根目录，默认当前工作目录。
 
 ```bash
-node scripts/bank.mjs import --file <路径> [--file <路径>] [--subject 软考中级] [--module 进度管理] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]
-node scripts/bank.mjs list [--module 进度管理] [--subject 软考中级] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]
+node scripts/bank.mjs import --file <路径> [--file <路径>] [--subject 行测] [--module 资料分析] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]
+node scripts/bank.mjs list [--module 资料分析] [--subject 行测] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]
 node scripts/bank.mjs stats [--date YYYY-MM-DD]
-node scripts/bank.mjs plan [--days 30] [--daily-minutes 60] [--review-ratio 0.25] [--start YYYY-MM-DD] [--weak 进度管理,成本管理]
+node scripts/bank.mjs plan [--days 30] [--daily-minutes 60] [--review-ratio 0.25] [--start YYYY-MM-DD] [--weak 资料分析,数量关系]
 node scripts/bank.mjs today [--date YYYY-MM-DD] [--minutes 30]
 node scripts/bank.mjs record --id <题目 id> (--answer B | --result right|wrong|skip) [--date YYYY-MM-DD] [--minutes 2] [--note 备注]
 node scripts/bank.mjs remove --id <题目 id>

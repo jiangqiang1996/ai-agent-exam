@@ -1,6 +1,6 @@
 ---
 name: exam-export
-description: 导出职业资格考试学习资料：把考点总结、题目讲解、案例分析、论文、学习计划、错题复盘保存为 Markdown，再把 Markdown 转成带公式、流程图、数据图表、SVG、Canvas、思维导图、自动目录、答案折叠和涂鸦板的离线 HTML，需要时内联成单文件。用户说“导出成 markdown”“保存为 md”“导出成 html”“做成网页”“要带公式和图表”“把这个 HTML 变成单文件”“生成离线版”时使用。Use to export study notes as Markdown, render them into an offline HTML bundle, and inline all resources into a single portable HTML file.
+description: 导出全考试学习资料：把考点总结、行测/申论/综应笔记、题目讲解、案例分析、论文、学习计划、错题复盘保存为 Markdown，再把 Markdown 转成带公式、流程图、数据图表、SVG、Canvas、思维导图、自动目录、答案折叠和涂鸦板的离线 HTML，需要时内联成单文件。覆盖公务员、事业单位、国企与各类职业资格考试。用户说“导出成 markdown”“保存为 md”“导出成 html”“做成网页”“要带公式和图表”“把这个 HTML 变成单文件”“生成离线版”时使用。Use to export study notes as Markdown, render them into an offline HTML bundle, and inline all resources into a single portable HTML file.
 compatibility: 需要 Node.js 20+；Markdown 导出只用 Node 标准库；HTML 渲染器、内联器与离线运行时库已随技能打包，无需 npm install；CDN 模式查看时需要联网，内联远程资源时需要网络
 metadata:
   author: ai-agent-exam

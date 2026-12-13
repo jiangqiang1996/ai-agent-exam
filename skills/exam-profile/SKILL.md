@@ -1,6 +1,6 @@
 ---
 name: exam-profile
-description: 管理职业资格考试学习档案：创建、加载、查看、更新考试名称与级别、地区、身份、考试日期、每日可投入时间、目标分数或目标证书，保存学习计划，覆盖旧档案。用户说“记录一下我的情况”“我在职备考软考高级”“查看我的资料”“把考试改成法考”“保存这份学习计划”“我的目标日期是……”时使用。数据只保存在本地 data/ 目录。Use to create, load, inspect, update, and manage local exam-preparation profiles, goals, and study plans for professional certifications.
+description: 管理全考试学习档案：创建、加载、查看、更新考试名称与级别、地区、身份、考试日期、每日可投入时间、目标分数/岗位/证书，保存学习计划，覆盖旧档案。覆盖公务员国考/省考/选调、事业单位、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试。用户说“记录一下我的情况”“我在职备考国考/事业单位/国企/软考高级”“查看我的资料”“把考试改成法考”“保存这份学习计划”“我的目标日期是……”时使用。数据只保存在本地 data/ 目录。Use to create, load, inspect, update, and manage local exam-preparation profiles, goals, and study plans across civil-service, public-institution, state-owned-enterprise, and professional-certification exams.
 compatibility: 需要 Node.js 20+；脚本只用 Node 标准库，无第三方依赖；档案写入当前工作目录下的 data/，该目录应加入 .gitignore
 metadata:
   author: ai-agent-exam
@@ -110,7 +110,7 @@ node scripts/profile.mjs create --name "张三" \
 
 所有字段均可省略。省略时按“未设置”保存，后续可更新。
 
-常见考试 key：`ruankao`（软考）、`fakao`（法考）、`cpa`、`cta`（税务师）、`kuaiji`（会计职称）、`jingji`（经济师）、`shenji`（审计师）、`tongji`（统计师）、`jiaoshi`（教资）、`jiaozhao`（教师招聘）、`yishi`（执业医师）、`yaoshi`（执业药师）、`hushi`（护士执业）、`jianzaoshi`（建造师）、`zaojia`（造价）、`jianli`（监理）、`xiaofang`（消防）、`shegong`（社工）、`renli`（人力资源）、`daoyou`（导游）、`catti`（翻译）、`zhengquan`（证券）、`jijin`（基金）、`yinhang`（银行）等。也可以直接写中文考试名称，例如 `--exam "软考高级,法考"`。
+常见考试 key：`guokao`（国考）、`shengkao`（省考）、`xuanzhao`（选调生）、`shiyedanwei`（事业单位）、`guoqi`（国企招聘）、`junduiwenzhi`（军队文职）、`yinhangzhaopin`（银行招聘）、`ruankao`（软考）、`fakao`（法考）、`cpa`、`cta`（税务师）、`kuaiji`（会计职称）、`jingji`（经济师）、`shenji`（审计师）、`tongji`（统计师）、`jiaoshi`（教资）、`jiaozhao`（教师招聘）、`yishi`（执业医师）、`yaoshi`（执业药师）、`hushi`（护士执业）、`jianzaoshi`（建造师）、`zaojia`（造价）、`jianli`（监理）、`xiaofang`（消防）、`shegong`（社工）、`renli`（人力资源）、`daoyou`（导游）、`catti`（翻译）、`zhengquan`（证券）、`jijin`（基金）、`yinhang`（银行从业）等。也可以直接写中文考试名称，例如 `--exam "国考,事业单位,软考高级"`。
 
 ### 加载档案
 
@@ -191,8 +191,8 @@ node scripts/profile.mjs list
 
 1. 用户报名字后，先运行 `check`。
 2. 若名字可用，先补齐可选资料，再运行 `create`：
-   - 考试名称：软考 / 法考 / CPA / 教资 / 建造师 / 医考 / 药师 / 经济师 / CATTI / 其他（可多选，可跳过）
-   - 级别与方向：初级/中级/高级、学段、专业方向（建议写入目标）
+   - 考试名称：国考 / 省考 / 选调 / 事业单位 / 国企 / 软考 / 法考 / CPA / 教资 / 建造师 / 医考 / 药师 / 经济师 / CATTI / 其他（可多选，可跳过）
+   - 级别与方向：国考副省级/地市级、事业单位联考类别、国企行业、职业资格级别、学段、专业方向（建议写入目标）
    - 身份：在职 / 在校 / 全职备考 / 其他（可跳过）
    - 省份：在哪个省份参加考试；全国统考可写“全国”（可跳过）
    - 考试日期：目标考试日期（可跳过）

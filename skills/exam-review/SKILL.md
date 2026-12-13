@@ -1,6 +1,6 @@
 ---
 name: exam-review
-description: 职业资格考试复盘与错题管理：把错题、套卷、模考和阶段数据转成可执行的改进项，管理本地错题本，安排错题复习计划与间隔复习，诊断正确率平台期。覆盖软考、法考、CPA、教资、建造师、医卫、经济师、CATTI 等考试的客观题、案例题、计算题与主观题。用户说“帮我复盘一下”“整理错题本”“分析这次模考”“正确率上不去”“这道题又错了”“案例分析总是漏点”“安排错题复习计划”“看看我最近的复盘数据”时使用。Use to review mistakes, mock exams, and study data, and to manage a local spaced-repetition error book for professional exams.
+description: 全考试复盘与错题管理：把错题、套卷、模考和阶段数据转成可执行的改进项，管理本地错题本，安排错题复习计划与间隔复习，诊断正确率平台期。覆盖公务员国考/省考/选调（行测、申论、公基、综应）、事业单位（职测、综应、公基）、国企招聘，以及软考、法考、CPA、教资、建造师、医卫、经济师、CATTI 等考试的客观题、案例题、计算题与主观题。用户说“帮我复盘一下”“整理错题本”“分析这次模考”“正确率上不去”“行测提不上去”“申论总是偏题”“这道题又错了”“案例分析总是漏点”“安排错题复习计划”“看看我最近的复盘数据”时使用。Use to review mistakes, mock exams, and study data, and to manage a local spaced-repetition error book across civil-service, public-institution, state-owned-enterprise, and professional-certification exams.
 compatibility: 需要 Node.js 20+；错题脚本只用 Node 标准库；数据只写入当前工作目录下的 data/review/，该目录应加入 .gitignore
 metadata:
   author: ai-agent-exam
@@ -28,8 +28,8 @@ metadata:
 ## 何时使用
 
 - 用户要整理错题、建立错题本、查看待复习错题。
-- 用户刚做完一套卷或一次模考，要分析分数、时间分配和取舍。
-- 用户说“正确率上不去”“某个科目总是错”“刷了很多题没效果”。
+- 用户刚做完一套行测/申论/职测/综应/专业套卷或一次模考，要分析分数、时间分配和取舍。
+- 用户说“正确率上不去”“某个科目总是错”“刷了很多题没效果”“行测做不完”“申论总偏题”。
 - 用户说“案例分析总是漏点”“分录总写错方向”“法条记混了”。
 - 用户要制定阶段复盘节奏，或检查最近的错题与复盘数据。
 - 用户要把错题按科目、题型、错因、复习状态管理起来。

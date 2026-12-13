@@ -11,6 +11,22 @@ const REGIONS = [
 ];
 
 const EXAM_MAP = {
+  "国考": "guokao",
+  guokao: "guokao",
+  "省考": "shengkao",
+  shengkao: "shengkao",
+  "选调": "xuanzhao",
+  "选调生": "xuanzhao",
+  xuanzhao: "xuanzhao",
+  "事业单位": "shiyedanwei",
+  shiyedanwei: "shiyedanwei",
+  "国企": "guoqi",
+  "国企招聘": "guoqi",
+  guoqi: "guoqi",
+  "军队文职": "junduiwenzhi",
+  junduiwenzhi: "junduiwenzhi",
+  "银行招聘": "yinhangzhaopin",
+  yinhangzhaopin: "yinhangzhaopin",
   "软考": "ruankao",
   ruankao: "ruankao",
   "计算机等级": "ncre",
@@ -107,6 +123,13 @@ const EXAM_MAP = {
 };
 
 const EXAM_LABELS = {
+  guokao: "国考",
+  shengkao: "省考",
+  xuanzhao: "选调生",
+  shiyedanwei: "事业单位",
+  guoqi: "国企招聘",
+  junduiwenzhi: "军队文职",
+  yinhangzhaopin: "银行招聘",
   ruankao: "软考",
   ncre: "计算机等级",
   tongxin: "通信工程师",

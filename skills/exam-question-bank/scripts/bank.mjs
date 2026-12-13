@@ -11,6 +11,22 @@ const DEFAULT_REVIEW_RATIO = 0.25;
 const MAX_PLAN_DAYS = 365;
 
 const MODULE_MINUTES = {
+  "资料分析": 2,
+  "数量关系": 2.5,
+  "判断推理": 1.5,
+  "言语理解": 1,
+  "常识判断": 0.8,
+  "政治理论": 0.8,
+  "科学推理": 1.5,
+  "申论": 15,
+  "公共基础知识": 0.8,
+  "公基": 0.8,
+  "综合应用": 15,
+  "综应": 15,
+  "职测": 1.2,
+  "国企综合": 1.2,
+  "经济金融": 1.5,
+  "英语": 2,
   "综合知识": 1.2,
   "案例分析": 8,
   "论文": 45,
@@ -53,6 +69,22 @@ const MODULE_MINUTES = {
 };
 
 const SUBJECT_BY_MODULE = {
+  "资料分析": "行测",
+  "数量关系": "行测",
+  "判断推理": "行测",
+  "言语理解": "行测",
+  "常识判断": "行测",
+  "政治理论": "行测",
+  "科学推理": "行测",
+  "申论": "申论",
+  "公共基础知识": "公基",
+  "公基": "公基",
+  "综合应用": "综应",
+  "综应": "综应",
+  "职测": "职测",
+  "国企综合": "国企",
+  "经济金融": "国企",
+  "英语": "国企",
   "刑法": "法考",
   "民法": "法考",
   "行政法": "法考",
@@ -310,12 +342,24 @@ function cleanInlineMarkdown(value) {
 function normalizeSubject(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
+  if (/行测|行政职业能力/.test(raw)) return "行测";
+  if (/申论/.test(raw)) return "申论";
+  if (/公共基础|公基/.test(raw)) return "公基";
+  if (/综合应用|综应/.test(raw)) return "综应";
+  if (/职测|职业能力/.test(raw)) return "职测";
   return raw.slice(0, 40);
 }
 
 function subjectFromTitle(title) {
   const raw = String(title || "").trim();
   if (!raw) return "";
+  if (/行测|行政职业能力/.test(raw)) return raw.slice(0, 40);
+  if (/申论/.test(raw)) return raw.slice(0, 40);
+  if (/公共基础|公基/.test(raw)) return raw.slice(0, 40);
+  if (/综合应用|综应/.test(raw)) return raw.slice(0, 40);
+  if (/职测|职业能力/.test(raw)) return raw.slice(0, 40);
+  if (/国考|省考|选调|公务员|事业单位/.test(raw)) return raw.slice(0, 40);
+  if (/国企|央企|国家电网|南方电网|烟草|铁路|运营商/.test(raw)) return raw.slice(0, 40);
   if (/软考|系统集成|信息系统项目管理|系统架构|网络工程师|软件设计师|数据库系统工程师/.test(raw)) return raw.slice(0, 40);
   if (/法考|法律职业资格/.test(raw)) return raw.slice(0, 40);
   if (/CPA|注册会计师|税务师|会计职称|初级会计|中级会计|高级会计|经济师|审计师|统计师|资产评估/.test(raw)) return raw.slice(0, 40);
@@ -348,7 +392,7 @@ function normalizeType(value) {
   if (!raw) return "";
   if (raw === "single" || raw === "multiple" || raw === "subjective") return raw;
   if (/多选|多项|不定项/.test(raw)) return "multiple";
-  if (/主观|简答|论述|写作|材料|综合|问答|案例|论文|计算|分录|教学设计|翻译|病例/.test(raw)) return "subjective";
+  if (/主观|简答|论述|写作|申论|材料|综合|问答|案例|论文|计算|分录|教学设计|翻译|病例|综应/.test(raw)) return "subjective";
   if (/单选|单项|判断|客观/.test(raw)) return "single";
   return "";
 }
@@ -548,10 +592,8 @@ function applyHeading(title, level, state) {
     state.section.module = module;
     const inferred = inferSubject(module);
     const currentSubject = state.section.subject;
-    if (inferred && (
-      !currentSubject
-      || ["综合", "未分类"].includes(currentSubject)
-    )) {
+    const genericSubjects = new Set(["行测", "申论", "公基", "综应", "职测", "综合", "未分类"]);
+    if (inferred && (!currentSubject || genericSubjects.has(currentSubject))) {
       state.section.subject = inferred;
     }
     return;
@@ -1814,8 +1856,8 @@ function usage() {
   return [
     "用法：node scripts/bank.mjs <import|list|stats|plan|today|record|remove> [options]",
     "",
-    "import  --file <路径> [--file <路径>] [--subject 软考中级] [--module 进度管理] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]",
-    "list    [--module 进度管理] [--subject 软考中级] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]",
+    "import  --file <路径> [--file <路径>] [--subject 行测] [--module 资料分析] [--source 来源] [--type single] [--difficulty 3] [--tags 自编]",
+    "list    [--module 资料分析] [--subject 行测] [--type single] [--status new|reviewing|mastered] [--limit 20] [--offset 0]",
     "stats   [--date YYYY-MM-DD]",
     "plan    [--days 30] [--daily-minutes 60] [--review-ratio 0.25] [--start YYYY-MM-DD] [--weak 资料分析,数量关系]",
     "today   [--date YYYY-MM-DD] [--minutes 30]",

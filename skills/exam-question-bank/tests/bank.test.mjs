@@ -375,6 +375,36 @@ test("subject and module headings are preserved for mixed-subject files", () => 
   }
 });
 
+test("module headings infer civil-service subjects", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
+  try {
+    const file = write(root, "civil-service.md", [
+      "## 资料分析",
+      "",
+      "1. 2025 年某市 GDP 同比增长 5.2%，上年为 4.8%，则两年平均增长约为？",
+      "A. 5.0% B. 5.2% C. 5.4% D. 5.6%",
+      "答案：A",
+      "",
+      "## 申论",
+      "",
+      "2. 根据材料概括基层治理存在的问题。",
+      "答案：要点一；要点二",
+    ].join("\n"));
+
+    const imported = run(root, ["import", "--file", file]);
+    assert.equal(imported.ok, true);
+    assert.equal(imported.added, 2);
+    const list = run(root, ["list", "--limit", "10"]);
+    assert.equal(list.items[0].subject, "行测");
+    assert.equal(list.items[0].module, "资料分析");
+    assert.equal(list.items[1].subject, "申论");
+    assert.equal(list.items[1].module, "申论");
+    assert.equal(list.items[1].type, "subjective");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("record rejects a second attempt on the same day", () => {
   const root = mkdtempSync(join(tmpdir(), "exam-question-bank-"));
   try {
