@@ -1,6 +1,6 @@
 ---
 name: exam-tutor
-description: 职业资格考试考点精讲：覆盖软考（综合知识/案例分析/论文）、法考（客观题/主观题）、CPA/税务师/会计/经济师、教师资格（综合素质/教育知识/学科知识）、建造师/造价/监理/消防、执业医师/药师/护士、社工/人力/审计/统计、CATTI/翻译、证券/基金/银行等考试的知识框架、题型方法、易错辨析与经典例题。用户说“讲讲软考项目管理”“法考刑法怎么学”“CPA 长期股权投资怎么理解”“教资材料分析怎么答”“建造师实务案例怎么分析”“药师药理学怎么复习”“翻译技巧怎么练”时使用。Use for professional-certification exam subject coaching: knowledge frameworks, methods, pitfalls, and representative examples across vocational exams.
+description: 职业资格考试考点精讲：覆盖软考（综合知识/案例分析/论文）、法考（客观题/主观题）、CPA/税务师/会计/经济师、教师资格（综合素质/教育知识/学科知识）、建造师/造价/监理/消防、执业医师/药师/护士、社工/人力/审计/统计、CATTI/翻译、证券/基金/银行等考试的知识框架、题型方法、易错辨析与经典例题。用户说“讲讲软考项目管理”“法考刑法怎么学”“CPA 长期股权投资怎么理解”“教资材料分析怎么答”“建造师实务案例怎么分析”“药师药理学怎么复习”“翻译技巧怎么练”时使用。Use for professional-certification exam subject coaching across knowledge frameworks, methods, pitfalls, and representative examples.
 compatibility: 纯 Markdown 技能，无脚本、无外部依赖；需要宿主的文件读取能力加载 references/ 下的科目路由表、知识地图、输出规范与角色卡
 metadata:
   author: ai-agent-exam
