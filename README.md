@@ -262,7 +262,7 @@ flowchart LR
 
 **输出**：素材卡（主题、背景、事实/依据、观点、适用题型、使用示例、注意事项）+ 主题矩阵 + 素材配题/论证/案例涵摄/口述练习。
 
-**关键文件**：`references/material-card.md`（素材卡模板）、`references/topic-bank.md`（8 大主题）、`references/usage.md`（案例/论文/面试用法）、`references/sources.md`（来源与核实）。
+**关键文件**：`references/material-card.md`（素材卡模板）、`references/topic-bank.md`（申论/综应、行业与国企主题库）、`references/usage.md`（案例/论文/面试用法）、`references/sources.md`（来源与核实）。
 
 **依赖**：纯 Markdown；时政与行业内容需要联网核验或用户提供来源。
 
