@@ -58,7 +58,7 @@ data/
 
 ### 计算机
 
-`ruankao`（软考）、`ncre`（计算机等级）、`vendor-cert`（厂商认证）
+`ruankao`（软考）、`ncre`（计算机等级）、`tongxin`（通信工程师）、`vendor-cert`（厂商认证）
 
 ### 法律
 
@@ -74,7 +74,7 @@ data/
 
 ### 建工
 
-`jianzaoshi`（建造师）、`zaojia`（造价工程师）、`jianli`（监理工程师）、`xiaofang`（消防工程师）、`anquan`（安全工程师）、`jianzhu`（建筑师）
+`jianzaoshi`（建造师）、`zaojia`（造价工程师）、`jianli`（监理工程师）、`xiaofang`（消防工程师）、`anquan`（安全工程师）、`jianzhu`（建筑师）、`fangdichan`（房地产估价师）、`huanping`（环境影响评价工程师）、`zixun`（咨询工程师）、`cehui`（注册测绘师）
 
 ### 医卫
 

@@ -267,3 +267,22 @@ test("legacy Chinese identity is migrated instead of dropped", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("profile accepts known keys and custom Chinese exam names", () => {
+  const root = mkdtempSync(join(tmpdir(), "exam-profile-"));
+  try {
+    const created = run(root, [
+      "create",
+      "--name", "自定义考生",
+      "--exam", "软考高级,法考,房地产估价师",
+    ]);
+    assert.equal(created.payload.ok, true);
+    assert.deepEqual(created.payload.profile.examTypes, ["软考高级", "fakao", "fangdichan"]);
+
+    const updated = run(root, ["update", "--name", "自定义考生", "--exam", "huanping,zixun"]);
+    assert.equal(updated.payload.ok, true);
+    assert.deepEqual(updated.payload.profile.examTypes, ["huanping", "zixun"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
