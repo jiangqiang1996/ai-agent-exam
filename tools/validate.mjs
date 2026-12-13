@@ -72,6 +72,16 @@ function checkSkill(skillName) {
     errors.push(`${skillName}: description 超过 1024 字符`);
   }
 
+  const frontmatterEnd = text.indexOf("\n---", 4);
+  for (const rawLine of text.slice(4, frontmatterEnd).split("\n")) {
+    const match = rawLine.match(/^\s*([A-Za-z0-9_-]+):\s+(.*)$/);
+    if (!match) continue;
+    const [, key, value] = match;
+    if (!/^["']/.test(value) && /:\s/.test(value)) {
+      errors.push(`${skillName}: frontmatter ${key} 含未加引号的 ": "，YAML 会解析失败`);
+    }
+  }
+
   const forbidden = [
     /\.opencode\b/i,
     /\bopencode\b/i,
@@ -85,6 +95,7 @@ function checkSkill(skillName) {
     /\$ARGUMENTS\b/,
     /\bsubagent_type\b/i,
     /\bAskUserQuestion\b/,
+    /\bgwy-[a-z0-9-]+/i,
     /`user-profile`\s*工具/,
     /`export-document`\s*工具/,
     /`convert-md-to-html`\s*工具/,
