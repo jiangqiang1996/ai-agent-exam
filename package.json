@@ -1,0 +1,55 @@
+{
+  "name": "ai-agent-exam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "职业资格考试学习辅导 Agent Skills 合集：覆盖软考、法考、CPA、教资、建造师、医卫、经济师、社工、CATTI 等考试，提供规划、精讲、题库、讲题、判分、复盘、素材、面试、档案与导出。可通过 npx skills add 安装到任意支持 Agent Skills 规范的 AI 代理。",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "agent-skills",
+    "skills",
+    "professional-exam",
+    "certification-exam",
+    "ruankao",
+    "fakao",
+    "cpa",
+    "teacher-certification",
+    "construction-exam",
+    "medical-exam",
+    "catti",
+    "interview",
+    "study-plan",
+    "error-book",
+    "question-bank",
+    "claude-code",
+    "codex",
+    "cursor",
+    "opencode",
+    "gemini-cli"
+  ],
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "test": "node tools/run-tests.mjs",
+    "check": "node tools/validate.mjs && node tools/run-tests.mjs",
+    "build:vendor": "node tools/build-vendor.mjs"
+  },
+  "devDependencies": {
+    "chart.js": "^4.5.1",
+    "cheerio": "^1.2.0",
+    "d3": "^7.9.0",
+    "esbuild": "^0.28.2",
+    "katex": "^0.16.45",
+    "marked": "^15.0.0",
+    "marked-katex-extension": "^5.1.8",
+    "markmap-lib": "^0.18.12",
+    "markmap-toolbar": "^0.18.12",
+    "markmap-view": "^0.18.12",
+    "mermaid": "^11.14.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
